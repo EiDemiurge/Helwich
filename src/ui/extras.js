@@ -209,48 +209,9 @@
     const l = document.getElementById('tut');
     if (l) l.style.display = on ? '' : 'none';
   };
-  const PAT = [
-      [0, 0, 2],
-      [0, 1, 1],
-      [0, 1, 2],
-      [1, 1, 2],
-      [0, 2, 2],
-      [2, 2, 1],
-    ],
-    rnd = (n) => (Math.random() * n) | 0,
-    shf = (a) => {
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = rnd(i + 1);
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    };
-  const dusk = () => {
-    const draw = shf([1, 2, 3, 4, 5, 6, 7, 8]),
-      front = draw.pop(),
-      e = Array(24).fill(-1),
-      cols = shf([0, 1, 2]);
-    const walkers = shf([0, 1, 2, 3])
-      .slice(0, 3)
-      .sort()
-      .map((ring, i) => {
-        const W = Sim.WALK[ring],
-          ptr = rnd(W.length),
-          dir = rnd(2) ? 1 : -1,
-          at = ring * 6 + W[ptr];
-        e[at] = cols[i];
-        return { ring, ptr: (ptr + dir + W.length) % W.length, col: cols[i], dir, daimon: 0, at };
-      });
-    return Sim.make({
-      e,
-      walkers,
-      draw,
-      front,
-      zone: [0, 1, 2, 3].find((z) => !walkers.some((w) => w.ring === z)),
-      rng: rnd(2147483646) + 1,
-      table: [0, 1, 2, 3].map(() => shf(PAT[rnd(6)].slice())),
-    });
-  };
+  // a night: the rules' own dusk on a seed. The seed field comes later; for now a random 32-bit seed, or
+  // globalThis.HELWICH_SEED when set (the screenshot test's fixed night)
+  const dusk = () => Sim.newNight(globalThis.HELWICH_SEED ?? (Math.random() * 4294967296) >>> 0);
   SCENES.push({
     id: 'night',
     name: 'A whole night',

@@ -755,6 +755,36 @@ const Sim = (() => {
     });
     return o;
   }
+  /** the rng word of night `seed`, as the bench makes it (bench/bench.c, trace.c) */
+  function seedRng(seed) {
+    const s = { rng: (Math.imul(seed >>> 0, 2654435761) + 0x9e3779b9) >>> 0 };
+    for (let i = 0; i < 8; i++) next(s);
+    return s.rng;
+  }
+  /** dusk: night `seed` of a rules set, drawn from the state's own rng in the bench's order (engine.h new_night),
+      so the same seed makes the same night in the game and in the bench */
+  function newNight(seed, rules = NEWEST) {
+    const f = RULES[rules];
+    if (!f) throw new Error('no rules set ' + rules);
+    const s = make({ rules, rng: seedRng(seed), seed: seed >>> 0 });
+    s.draw = shuffle(s, [1, 2, 3, 4, 5, 6, 7, 8]);
+    const cols = shuffle(s, [0, 1, 2]),
+      rings = shuffle(s, [0, 1, 2, 3]);
+    s.zone = rings[3];
+    s.walkers = rings
+      .slice(0, 3)
+      .sort()
+      .map((ring, i) => ({ ring, ptr: int(s, WALK[ring].length), col: cols[i], dir: int(s, 2) ? 1 : -1, daimon: 0 }));
+    s.table = [0, 1, 2, 3].map(() => shuffle(s, PATTERNS[int(s, 6)].slice()));
+    for (const w of s.walkers) {
+      const l = WALK[w.ring].length;
+      w.at = w.ring * 6 + WALK[w.ring][w.ptr];
+      s.e[w.at] = w.col;
+      w.ptr = (w.ptr + w.dir + l) % l;
+    }
+    s.front = s.draw.pop();
+    return s;
+  }
   function make(o) {
     return {
       phase: 'play',
@@ -797,6 +827,8 @@ const Sim = (() => {
     RULES,
     NEWEST,
     legal,
+    newNight,
+    seedRng,
     layOn,
     ROWS,
     K,

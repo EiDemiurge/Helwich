@@ -39,7 +39,7 @@ typedef struct{
  X(gO,10) X(rO,1) X(gC,15) X(rC,2) X(gT,15) X(rT,2) X(gV,40) X(rV,6) X(gH,45) X(rH,5) X(gK,40) X(rK,2) \
  X(lead,2) X(pairglow,1) X(sac,1) X(cols3,1) X(spin,0) X(reroll,0) X(minpurge,3) X(keepreset,1) X(keepmul,0) \
  X(sleeprate,2) X(misscost,1) X(chain,3) X(cyclecost,1) X(hotmax,99) X(glowlose,0) X(decktype,0) X(sleepall,1) X(biteheart,1) X(bitemetal,0) X(tabmul,1) X(purgecost,1) X(deepmul,1) X(surge,0) X(boild,1) X(copper,3) X(boilturn,0) X(coldfree,0) X(forcekeep,0) X(openglow,0) X(openplay,1) X(slag,0) X(gleam,4) X(gleamb,8) X(hi,2) X(gstart,1) X(keepheat,0) \
- X(walkers,4) X(two,0) X(twospill,0) X(closedmin,1) X(sprinkle,0) X(safedis,0) X(openfree,0) X(push,0) X(iiref,0) X(iiglow,0) X(iiheat,0) X(burst,0) X(burnrev,0) X(nofxmatch,0) X(mixmetal,0) X(hold,0)
+ X(walkers,4) X(two,0) X(twospill,0) X(closedmin,1) X(sprinkle,0) X(safedis,0) X(openfree,0) X(push,0) X(iiref,0) X(iiglow,0) X(iiheat,0) X(burst,0) X(burnrev,0) X(nofxmatch,0) X(mixmetal,0) X(hold,0) X(duskess,0) X(norotempty,0) X(coronagold,0)
 #define X(n,d) int n;
 static struct{PARAMS}P;
 #undef X
@@ -222,14 +222,23 @@ static void do_freeze(S*s,int choice,int bi,int light,u32*R,int real){
  s->turn++;}
 // ---------- night setup ----------
 static const i8 PAT[6][3]={{0,0,2},{0,1,1},{0,1,2},{1,1,2},{0,2,2},{2,2,1}};
+// three essences of random colours on empty outer hexes (duskess=N: exactly N, while there is room)
+static void dusk_ess(S*s,u32*R){for(int k=0;k<P.duskess;k++){i8 f[24];int n=0;for(int c=0;c<24;c++)if(HI[c]<0&&s->e[c]<0&&s->m[c]<0)f[n++]=c;if(!n)return;int c=f[ri(R,n)];s->e[c]=ri(R,3);s->t[c]=0;}}
+static void table_new(u32*R){for(int i=0;i<4;i++){const i8*p=PAT[ri(R,6)];i8 a[3]={p[0],p[1],p[2]};shuf(R,a,3);for(int j=0;j<3;j++)TAB[i][j]=a[j];}}
+// The dusk. With three Sleepers it draws in the game's order (src/sim/rules.js newNight), so a seed makes the same night
+// in both: the draw pile, the Sleepers' colours, their rings (the fourth is the Golem's), each one's start and way, the table,
+// the dusk essences. With four Sleepers (V2) the order is the V2 bench's.
 static void new_night(S*s,u32*R){memset(s,0,sizeof*s);memset(s->e,-1,24);memset(s->m,-1,24);int i,j;
- for(i=0;i<4;i++){const i8*p=PAT[ri(R,6)];i8 a[3]={p[0],p[1],p[2]};shuf(R,a,3);for(j=0;j<3;j++)TAB[i][j]=a[j];}
+ if(P.walkers!=3)table_new(R);
  NST=0;static const i8 D0[8][3]={{OPP,0,LEAD},{CHAIN,1,LEAD},{TRIAD,2,LEAD},{CHAIN,0,LEAD},{OPP,1,IRON},{TRIAD,0,IRON},{OPP,2,COPPER},{CHAIN,2,COPPER}};
  for(i=0;i<8;i++){Stone*q=&ST[NST++];memset(q,-1,sizeof*q);q->cyc=0;q->sh=D0[i][0];q->n=SHN[q->sh];for(j=0;j<q->n;j++){q->c[j]=D0[i][1];q->m[j]=D0[i][2];}}
  if(P.mixmetal){static const i8 MX[8][3]={{0,1,-1},{0,1,0},{0,2,0},{0,2,0},{0,1,-1},{0,1,2},{0,2,-1},{0,1,2}};for(i=0;i<8;i++)for(j=0;j<ST[i].n;j++)ST[i].m[j]=MX[i][j];}
  for(i=0;i<NST;i++)s->draw[s->nd++]=i;shuf(R,s->draw,s->nd);
- i8 c[4]={0,1,2,0};if(P.cols3){c[3]=ri(R,3);shuf(R,c,4);}else{do{for(i=0;i<4;i++)c[i]=ri(R,3);}while(c[0]==c[1]&&c[1]==c[2]&&c[2]==c[3]);}
- int empty=-1;if(P.walkers==3){i8 rr[4]={0,1,2,3},cc[3]={0,1,2};shuf(R,rr,4);empty=rr[3];shuf(R,cc,3);int k=0;for(i=0;i<4;i++)if(i!=empty){s->wr[k]=i;s->wc[k]=cc[k];s->wp[k]=ri(R,SWL[i]);s->wd[k]=ri(R,2)?1:-1;k++;}}
- else for(i=0;i<4;i++){s->wr[i]=i;s->wc[i]=c[i];s->wp[i]=ri(R,SWL[i]);s->wd[i]=ri(R,2)?1:-1;}
+ int empty=-1;
+ if(P.walkers==3){i8 cc[3]={0,1,2},rr[4]={0,1,2,3};shuf(R,cc,3);shuf(R,rr,4);empty=rr[3];int k=0;
+  for(i=0;i<4;i++)if(i!=empty){s->wr[k]=i;s->wc[k]=cc[k];s->wp[k]=ri(R,SWL[i]);s->wd[k]=ri(R,2)?1:-1;k++;}
+  table_new(R);}
+ else{i8 c[4]={0,1,2,0};if(P.cols3){c[3]=ri(R,3);shuf(R,c,4);}else{do{for(i=0;i<4;i++)c[i]=ri(R,3);}while(c[0]==c[1]&&c[1]==c[2]&&c[2]==c[3]);}
+  for(i=0;i<4;i++){s->wr[i]=i;s->wc[i]=c[i];s->wp[i]=ri(R,SWL[i]);s->wd[i]=ri(R,2)?1:-1;}}
  s->M=P.start;s->H=P.warm;s->resets=P.resets;s->turn=1;s->g=empty>=0?empty:P.nav==0||P.gstart?ri(R,4):HEART;s->front=-1;
- for(i=0;i<P.walkers;i++)instil(s,i,0);for(i=0;i<P.sprinkle;i++){int c2=ri(R,24);if(HI[c2]<0&&s->e[c2]<0)s->e[c2]=ri(R,3);}draw_next(s,R);}
+ for(i=0;i<P.walkers;i++)instil(s,i,0);dusk_ess(s,R);for(i=0;i<P.sprinkle;i++){int c2=ri(R,24);if(HI[c2]<0&&s->e[c2]<0)s->e[c2]=ri(R,3);}draw_next(s,R);}
