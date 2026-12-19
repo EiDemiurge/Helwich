@@ -14,7 +14,7 @@ Open `dist/helwich.html` with a double-click; it needs no network.
 
     npm test             # builds, then: rules replay, panel soak, screenshots (about a minute)
 
-- **rules**: `src/sim/rules.js` replays the 806 spec v7 nights of `conformance/` state for state (`test/sim-adapter.mjs`).
+- **rules**: `src/sim/rules.js` replays the 806 spec v7 nights and the round 12 bench nights of `test/conformance/` state for state (`test/conformance/adapter.mjs`).
 - **soak**: 40 random nights through the real panel of `dist/helwich.html`; no page or console error, no stuck night, no network request.
 - **screens**: 16 fixed views (tutorial steps, scenes, a night, Grimoire, menu) of the build against the `round-12` original, pixel-equal, with virtual time and a seeded `Math.random`. Shots land in `test-output/`.
 
@@ -31,9 +31,8 @@ Open `dist/helwich.html` with a double-click; it needs no network.
 | `films/`, `fonts/` | the four old films; the page's fonts (OFL) |
 | `tokens.json` | colours, places, sizes |
 | `tools/` | `build.mjs`, `serve.mjs` |
-| `test/` | the checks above |
+| `test/` | the checks above; `test/conformance/`: recorded nights and the checks that replay them (see its README) |
 | `bench/` | the rules in C and the bots that measure them (see its README) |
-| `conformance/` | recorded nights and the checks that replay them (see its README) |
 
 ## Requirements
 

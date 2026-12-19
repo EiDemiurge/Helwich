@@ -5,3 +5,4 @@ bench/trace
 bench/*.exe
 bench/*.part
 test-output/
+bench/nights/

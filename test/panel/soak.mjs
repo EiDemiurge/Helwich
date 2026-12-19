@@ -1,4 +1,4 @@
-// Node port of conformance/panel-soak.py: 40 random nights through the real panel of the built page.
+// Node port of test/conformance/panel-soak.py: 40 random nights through the real panel of the built page.
 //   node test/panel/soak.mjs [page] [--online-ok]      default dist/helwich.html
 // Fails on a page error, a console error, a view that differs from the state, a command that never settles (stuck),
 // a night that doesn't end in 220 commands, or any request that isn't file:/data:/blob: (the build must work offline;

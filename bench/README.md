@@ -7,7 +7,7 @@ The rules engine in C, seven bots that play it, and the tools around them: `benc
     gcc -O3 -march=native -ffast-math -o bench bench.c -lm
     gcc -O2 -march=native -ffast-math -o trace trace.c -lm
 
-Any gcc or clang works. On Windows: WinLibs gcc at `C:/tools/winlibs/mingw64/bin` (not on PATH; prepend it, e.g. `export PATH=/c/tools/winlibs/mingw64/bin:$PATH` in Git Bash). Binaries are git-ignored. `pbench.py` needs Python 3; the replay checks in `../conformance` need Node 22.
+Any gcc or clang works. On Windows: WinLibs gcc at `C:/tools/winlibs/mingw64/bin` (not on PATH; prepend it, e.g. `export PATH=/c/tools/winlibs/mingw64/bin:$PATH` in Git Bash). Binaries are git-ignored. `pbench.py` needs Python 3; the replay checks in `../test/conformance` need Node 22.
 
 | File | What |
 |---|---|
@@ -31,7 +31,7 @@ Every argument is `key=value`; they apply to `bench`, `trace` and `pbench.py` al
 | `v2` (default) | none | the V2 bench as tuned |
 | `r12` | `two=1 walkers=3` | the round 12 game: II on, three Sleepers, the Golem starts on the empty ring |
 
-A new set is one line in `RULES` (`engine.h`), plus its adapter in `../conformance` for the replay checks.
+A new set is one line in `RULES` (`engine.h`), plus its adapter in `../test/conformance` for the replay checks.
 
 ### Bench only
 
@@ -159,20 +159,20 @@ After the report, each bot's `top` best nights by light (and with `low=1` its `t
       {"cmd":{"type":"freeze","choice":"sacrifice"}, "d":3905884135, "why":{"freeze":{"seal":"corona","glow":51,"refraction":13,"pairs":3,"perfect":0,"light":663}}},
       …]}
 
-- `cmd` is a spec command (Backend Spec v7 § 6), `d` the v8 digest after it (`../conformance/README.md`).
+- `cmd` is a spec command (Backend Spec v7 § 6), `d` the v8 digest after it (`../test/conformance/README.md`).
 - `why` is what the bot computed, only where it decided something:
   - first command of a turn's plan: `turn`, `value` (the bot's estimate of the night's final light) and `plan` (the commands it means to play this turn);
   - a pick after a Purge: `offers` (stone ids), `chosen` (index), and the new `value` and `plan`;
   - a pick after a Dissolve: `offers`, `chosen`, and `values` (the estimate for each offer);
   - a Freeze with a seal: `freeze: {seal, glow, refraction, pairs, perfect, light}`.
-- Check files: `node ../conformance/replay-file.mjs nights` (every command legal, every digest equal, the light as recorded).
+- Check files: `node ../test/conformance/replay-file.mjs nights` (every command legal, every digest equal, the light as recorded).
 
 ## Conformance traces (`trace`)
 
-    ./trace rules=r12 6 400 200 > ../conformance/traces-r12.json
-    node ../conformance/replay.mjs r12-adapter.mjs ../conformance/traces-r12.json
+    ./trace rules=r12 6 400 200 > ../test/conformance/traces-r12.json
+    node ../test/conformance/replay.mjs ../test/conformance/adapter.mjs ../test/conformance/traces-r12.json
 
-Positional: full nights (the state after every command), digest nights (`[cmd, legal count, digest]` per step), and how many of the digest nights the planning bot plays (the last ones). Full nights alternate: even seeds by the bot, odd ones random legal play, as are the other digest nights. Seeds are 1, 2, 3, … Format v8: the header has `version`, `rules`, `switches`; every night carries its `start` state (with the hidden table and every stone) and `d0`, its digest. `../conformance/traces.json` is v7 (V2 rules) and stays as it is.
+Positional: full nights (the state after every command), digest nights (`[cmd, legal count, digest]` per step), and how many of the digest nights the planning bot plays (the last ones). Full nights alternate: even seeds by the bot, odd ones random legal play, as are the other digest nights. Seeds are 1, 2, 3, … Format v8: the header has `version`, `rules`, `switches`; every night carries its `start` state (with the hidden table and every stone) and `d0`, its digest. `../test/conformance/traces.json` is v7 (V2 rules) and stays as it is.
 
 ## Speed
 

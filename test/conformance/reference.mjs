@@ -3,7 +3,7 @@
    Written from 🕂 Helwich V2 - Backend Spec v7, §3 to §9, to prove that the text is complete.
    Not the build: no events, no previews, no comments for a maintainer. Run `node replay.mjs` next to it. */
 
-const K = JSON.parse((await import('node:fs')).readFileSync(new URL('../helwich-v2.constants.json', import.meta.url), 'utf8'));
+const K = JSON.parse((await import('node:fs')).readFileSync(new URL('./constants-v7.json', import.meta.url), 'utf8'));
 
 export const HEART = [3, 11, 10, 12, 20, 19];
 const WALK = [[0, 1, 2, 4, 5], [0, 1, 2, 3], [1, 2, 3, 4, 5], [0, 3, 4, 5]];

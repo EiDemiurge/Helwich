@@ -9,21 +9,19 @@ Checks that a backend follows Backend Spec v7 (and the rules sets built on it), 
 | `replay.mjs` | `node replay.mjs [module] [traces]` replays traces against a module (default `reference.mjs`, `traces.json`) |
 | `replay-file.mjs` | `node replay-file.mjs FILE_OR_DIR… [module]` checks replay files from `bench rec=` step by step |
 | `digest.mjs` | the digest (v7, v8) and the state view both replays compare |
-| `reference.mjs` | a second implementation of spec v7, written from the spec's text only; V2 rules, four Sleepers. No events, no previews |
-| `demo-rules-round12.mjs` | the round 12 game's rules engine `Sim`, byte-identical to the game page |
-| `demo-adapter.mjs` | that `Sim` with II off and four Sleepers from the spec's dusk, so it replays `traces.json` |
-| `r12-adapter.mjs` | that `Sim` as the game plays it (II on, three Sleepers), built from a trace's start state; strict `legalCommands` from spec § 6 |
+| `reference.mjs` | a second implementation of spec v7, written from the spec's text only; V2 rules, four Sleepers. No events, no previews. Frozen; its constants are `constants-v7.json` |
+| `adapter.mjs` | the game's rules (`src/sim/rules.js`) as a backend: v7 nights from the spec's dusk with II off and four Sleepers, v8 nights from their start state under the file's rules set; the legal commands are the game's strict `Sim.legal` |
 | `fixtures.test.mjs` | the fixtures of spec § 13.1: `node --test fixtures.test.mjs` |
 | `edge-cases.mjs`, `corona-test.mjs`, `panel-soak.py` | round 12 checks from check kit 2 (`check-kit2-README.md`) |
 
 ## Runs
 
     node replay.mjs                                    # ok: 806 nights, 41870 commands
-    node replay.mjs demo-adapter.mjs                   # ok: 806 nights, 41870 commands
-    node replay.mjs r12-adapter.mjs traces-r12.json    # ok: 406 nights, 24921 commands
-    node replay-file.mjs ../bench/nights               # every file written by bench rec=
+    node replay.mjs adapter.mjs                        # ok: 806 nights, 41870 commands
+    node replay.mjs adapter.mjs traces-r12.json        # ok: 406 nights, 24921 commands
+    node replay-file.mjs ../../bench/nights               # every file written by bench rec=
 
-A module exports `legalCommands(s)`, `applyCommand(s, cmd)` (returning the state or `{state}`), and `newNight(seed)` and/or `fromStart(start)`. For v8 traces `fromStart` is used when present, else `newNight(seed)` must rebuild the start state. A module may export `rules` and `switches`; a file of other rules or switches is refused. `replay-file.mjs` picks the module by the file's rules (`r12` → `r12-adapter.mjs`, `v2` → `reference.mjs`) unless one is named.
+A module exports `legalCommands(s)`, `applyCommand(s, cmd)` (returning the state or `{state}`), and `newNight(seed)` and/or `fromStart(start)`. For v8 traces `fromStart` is used when present, else `newNight(seed)` must rebuild the start state. A module may export `rules` and `switches`; a file of other rules or switches is refused. `replay-file.mjs` picks the module by the file's rules (`r12` → `adapter.mjs`, `v2` → `reference.mjs`) unless one is named.
 
 ## Trace format
 

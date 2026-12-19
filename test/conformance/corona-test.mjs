@@ -1,4 +1,4 @@
-const { Sim } = await import('./demo-rules-round12.mjs');
+import { Sim } from '../../src/sim/load.mjs';
 const st=(m)=>({id:9,seal:'corona',cols:Array(6).fill(0),metals:m,cycled:0});
 const mk=(m,ringM)=>{const s=Sim.make({zone:0,machine:5,warmth:9,front:9,draw:[1,2,3,4,5],discard:[],rng:12345}); s.stones[9]=st(m); if(ringM)ringM.forEach((x,i)=>s.m[i]=x); return s;};
 for(const [n,m] of [['6 metals on it',[0,0,0,0,0,0]],['4 metals on it',[0,0,0,0,-1,-1]],['no metal on it',Array(6).fill(-1)]]){const s=mk(m); const r=Sim.apply(s,{type:'burn',rot:0}); const v=r.events.find(e=>e.t==='VEINED'); const p=Sim.preview(s,{type:'burn',rot:0}); console.log('Burn a Corona,',n,'→ Vein promised',p.fx.amount,', dropped',v?v.drops.length:0);}

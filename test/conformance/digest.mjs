@@ -1,5 +1,5 @@
 // @ts-check
-// The conformance digest (v7 and v8) and the state view the traces compare. Definition: conformance/README.md.
+// The conformance digest (v7 and v8) and the state view the traces compare. Definition: test/conformance/README.md.
 const END = [null, 'resets', 'stop', 'dawn'];
 /** a II counts only where an essence lies (an emptied hex may keep a stale t) */
 export const tII = (s) => s.e.map((e, i) => (s.t?.[i] && e >= 0 ? 1 : 0));
@@ -28,7 +28,11 @@ export const view2 = (x, v8 = true) => pick(x, v8);
 export const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const sorted = (o) => JSON.stringify(Object.entries(o ?? {}).sort());
 /** why a module can't replay a file of these rules and switches, or null */
-export const mismatch = (impl, rules, switches) => (impl.rules && impl.rules !== rules ? `the file is rules ${rules}, the module plays ${impl.rules}`
-  : impl.switches && sorted(impl.switches) !== sorted(switches) ? `the file's switches ${JSON.stringify(switches)} aren't the module's ${JSON.stringify(impl.switches)}` : null);
+export const mismatch = (impl, rules, switches) => {
+  if (impl.sets) return !impl.sets[rules] ? `the file is rules ${rules}, the module plays ${Object.keys(impl.sets).join(', ')}`
+    : sorted(impl.sets[rules]) !== sorted(switches) ? `the file's switches ${JSON.stringify(switches)} aren't rules ${rules}: ${JSON.stringify(impl.sets[rules])}` : null;
+  return impl.rules && impl.rules !== rules ? `the file is rules ${rules}, the module plays ${impl.rules}`
+    : impl.switches && sorted(impl.switches) !== sorted(switches) ? `the file's switches ${JSON.stringify(switches)} aren't the module's ${JSON.stringify(impl.switches)}` : null;
+};
 /** the keys where two views differ, as lines */
 export const diff = (got, want) => Object.keys(want).filter((k) => !same(got[k], want[k])).map((k) => `    ${k} expected ${JSON.stringify(want[k])} got ${JSON.stringify(got[k])}`);

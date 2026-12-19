@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'; import * as A from './demo-adapter.mjs'; const { Sim } = await import('./demo-rules-round12.mjs');
+import { readFileSync } from 'node:fs'; import * as A from './adapter.mjs'; const { Sim } = A;
 const T = JSON.parse(readFileSync(new URL('./traces.json', import.meta.url),'utf8')); let n=0,two=0,leak=0,one=0,of=0,fr=0,bonus=0,warmUp=0,clTurns=0;
 let miss=0,missNoLoss=0,rst=0,emptyRot=0,rot=0;
 for (const t of T.digest) { let s=A.newNight(t.seed); for (const [cmd] of t.steps) {

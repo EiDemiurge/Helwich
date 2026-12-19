@@ -85,6 +85,13 @@ const Sim = (() => {
     ['opposite', 2, 2],
     ['chain', 2, 2],
   ];
+  /** Rules sets: a night's state names its set (s.rules) and the rules read their switches from it, so older nights
+      replay as they were played. The C bench has the same sets (bench/engine.h RULES). A state without one is round 12. */
+  const RULES = {
+    r12: {},
+  };
+  const NEWEST = 'r12';
+  const F = (s) => RULES[s.rules ?? 'r12'] ?? (() => { throw new Error('no rules set ' + s.rules); })();
   let EV = [];
   const ev = (t, o = {}) => EV.push({ t, ...o });
   const next = (s) => {
@@ -465,6 +472,31 @@ const Sim = (() => {
     }
     return null;
   }
+  /** every legal command, in the order of Backend Spec v7 § 6 (the bench's trace counts the same list) */
+  function legal(s) {
+    if (s.phase === 'over') return [];
+    if (s.phase === 'pick') return s.offers.map((_, i) => ({ type: 'pick', i }));
+    const c = [],
+      heart = s.zone === 4,
+      act = canAct(s),
+      deck = deckSize(s);
+    if (act) for (let to = 0; to < 5; to++) if (adjacent(s.zone, to)) c.push({ type: 'move', to });
+    for (const dir of [-1, 1]) if (heart ? act || s.open : act && ringTurn(clone(s), s.zone, dir)) c.push({ type: 'rotate', dir });
+    if (heart && !s.open && act) c.push({ type: 'open' });
+    if (!heart && act) for (const o of purgeOptions(s, s.zone)) c.push({ type: 'purge', cols: o.cols });
+    if (!heart || s.open) {
+      for (let rot = 0; rot < 6; rot++) c.push({ type: 'cycle', rot });
+      if (deck > K.BURN_FLOOR) for (let rot = 0; rot < 6; rot++) c.push({ type: 'burn', rot });
+    }
+    c.push({ type: 'pass' });
+    if (heart && s.warmth <= 0) {
+      if (bestSeal(s)) {
+        c.push({ type: 'freeze', choice: 'sacrifice' });
+        if (deck < K.CAP) c.push({ type: 'freeze', choice: 'keep' });
+      } else c.push({ type: 'freeze', choice: 'empty' });
+    }
+    return c;
+  }
   function run(s, cmd, dry) {
     const stone = s.front ? s.stones[s.front] : null,
       hot = s.machine >= K.HOT,
@@ -762,6 +794,9 @@ const Sim = (() => {
     };
   }
   return {
+    RULES,
+    NEWEST,
+    legal,
     layOn,
     ROWS,
     K,

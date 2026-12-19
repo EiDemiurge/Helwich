@@ -1,9 +1,10 @@
 // @ts-check
 /* Replays conformance traces (format v7 or v8) against an implementation of the backend.
    node replay.mjs [module] [traces file]
-   module: exports legalCommands, applyCommand and newNight(seed) and/or fromStart(start); default ./reference.mjs.
+   module: exports legalCommands, applyCommand and newNight(seed) and/or fromStart(start, rules); default ./reference.mjs.
    traces: default ./traces.json (v7, 806 nights). A v8 night carries its start state: fromStart(start) builds it when the
-   module has it, else newNight(seed) must reproduce it. */
+   module has it, else newNight(seed) must reproduce it. A module may say what it plays: `rules` and `switches`, or `sets`
+   (rules set -> switches); a file of other rules or switches is refused. */
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { digest, view, view2, same, diff, mismatch } from './digest.mjs';
@@ -15,7 +16,7 @@ const V8 = T.version >= 8;
 let steps = 0, bad = 0;
 function fail(msg, a, b) { if (bad++ < 5) { console.log('MISMATCH', msg); if (a) console.log(diff(a, b).join('\n')); } }
 const why = V8 && mismatch(impl, T.rules, T.switches); if (why) { console.log(why); process.exit(1); }
-const begin = (t) => (V8 && impl.fromStart ? impl.fromStart(t.start) : impl.newNight(t.seed));
+const begin = (t) => (V8 && impl.fromStart ? impl.fromStart(t.start, T.rules) : impl.newNight(t.seed));
 
 for (const t of T.full) {
   let s = begin(t); const table = V8 ? t.start.table : t.table;

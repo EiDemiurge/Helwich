@@ -1,5 +1,5 @@
 // The bench's state and commands as JSON (trace format v8), and the v8 digest. Include after engine.h.
-// Ids in JSON are the engine's stone index + 1 (0 = none); conformance/README.md has the digest's order.
+// Ids in JSON are the engine's stone index + 1 (0 = none); test/conformance/README.md has the digest's order.
 static const char*SEALNAME[6]={"opposite","chain","triad","trivium","hexalpha","corona"};
 // a spec command: m move z | r rot d | h heart rot d | o open | p purge mask (b pays) | k pick i | c cycle rot | b burn rot | x pass | f freeze choice
 typedef struct{char t;int a,b;}Act;
