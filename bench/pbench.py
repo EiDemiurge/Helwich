@@ -3,6 +3,7 @@
 Splits every bot's nights into seed ranges, runs them as separate bench processes,
 then has bench add the parts back up (merge=). The report matches a single run
 exactly; only the time line differs (wall time here, not one process's clock).
+rules= and every switch pass through; rec= runs in the merging process, after the report.
 
     python pbench.py n=250 bots=7 vbar=850 s0=100000 sealed=1
 """
@@ -69,7 +70,7 @@ def main(argv):
         with ThreadPoolExecutor(jobs) as pool:
             parts = list(pool.map(run, range(len(chunks))))
         sys.stdout.flush()
-        code = subprocess.call([bench, *passthru, "merge=" + ",".join(parts)])
+        code = subprocess.call([bench, *passthru, f"s0={s0}", "merge=" + ",".join(parts)])   # s0: rec= plays chosen seeds again
     print(f"  time {time.time() - t0:.0f}s wall, {jobs} jobs, {len(chunks)} chunks", flush=True)
     return code
 

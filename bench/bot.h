@@ -133,5 +133,6 @@ static Plan decide(const S*s0,const i8*fr,int nf){const Style*y=ST_;S s=*s0;s.la
   if(v>bst){bst=v;best.v=v;best.nc=cand[i].nc;memcpy(best.cm,cand[i].cm,sizeof best.cm);best.front=nf?0:-1;}}
  return best;}
 // after a Dissolve: which of the offered stones becomes the next front?
-static int choose_offer(const S*s0,const i8*f,int n){int bi=0;float bv=-1e9;CRN=nx(&BR);for(int i=0;i<n;i++){S z=*s0;pick(&z,i);end_turn(&z,&BR);if(z.over)return 0;Plan q=plan(&z,ST_->depth>1?2:1,ST_->W/2+2,ST_->K*2/3+2,0,0);if(q.v>bv){bv=q.v;bi=i;}}return bi;}
+static float OFFV[8];static int NOFFV;                // each offer's value in the last choose_offer (for replay captions)
+static int choose_offer(const S*s0,const i8*f,int n){int bi=0;float bv=-1e9;CRN=nx(&BR);NOFFV=0;for(int i=0;i<n;i++){S z=*s0;pick(&z,i);end_turn(&z,&BR);if(z.over)return 0;Plan q=plan(&z,ST_->depth>1?2:1,ST_->W/2+2,ST_->K*2/3+2,0,0);OFFV[NOFFV++]=q.v;if(q.v>bv){bv=q.v;bi=i;}}return bi;}
 static void bots_alloc(void){vec_init();B0=malloc(sizeof(Node)*2000);PRE=malloc(sizeof(Node)*20000);OUTB=malloc(sizeof(Node)*MXB);ROOTS=malloc(sizeof(Node)*2000);}
