@@ -1,0 +1,94 @@
+/* Styles of the late additions (films, Look-at strip, Grimoire, menu). They come after the tutorial module in the page,
+   so they also come after the style it inserts into <head>: keep them a separate block. */
+#film {
+  inset: 0;
+  background: #030205;
+  display: grid;
+  place-items: center;
+  z-index: 5;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.35s steps(4);
+}
+#film[hidden] {
+  display: none;
+}
+#dprev {
+  left: 50%;
+  top: 44%;
+  width: min(380px, 80vw);
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  cursor: pointer;
+}
+#dprev svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+#strip #tbar.off #tnext,
+#strip #tbar.off #tback,
+#strip #tbar.off #tfilm {
+  display: none;
+}
+#tbar.off ol button {
+  border-color: #33284040 !important;
+  color: var(--mute) !important;
+}
+#film.out {
+  opacity: 0;
+}
+#film video {
+  width: min(100%, calc((100vh - 70px) * 1.28));
+  aspect-ratio: 4/3;
+  object-fit: contain;
+}
+#strip > #r9 {
+  display: flex !important;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  align-items: center;
+  font-size: 17px;
+  color: var(--mute);
+}
+#r9 div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+#r9 button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px;
+  display: grid;
+  place-items: center;
+  white-space: nowrap;
+}
+#strip #r9 button[aria-pressed='true'] {
+  background: #4a3a5a;
+  border-color: var(--lamp);
+  color: var(--ink);
+}
+#r9 select {
+  font: inherit;
+  color: var(--ink);
+  background: #130c1a;
+  border: 1px solid #4c405c;
+  min-height: 44px;
+  padding: 0 8px;
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  #strip > #r9 {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  #r9 > * {
+    flex: none;
+  }
+  #r9 div {
+    flex-wrap: nowrap;
+  }
+}

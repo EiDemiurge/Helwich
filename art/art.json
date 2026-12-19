@@ -1,0 +1,130 @@
+{
+ "GOLEMS": {
+  "files": {
+   "B": "golem/golem-B.svg",
+   "Bk": "golem/golem-Bk.svg",
+   "L1": "golem/golem-L1.svg",
+   "L2": "golem/golem-L2.svg",
+   "R1": "golem/golem-R1.svg",
+   "R2": "golem/golem-R2.svg",
+   "S1": "golem/golem-S1.svg",
+   "S2": "golem/golem-S2.svg",
+   "M": "golem/golem-M.svg",
+   "T1": "golem/golem-T1.svg",
+   "T2": "golem/golem-T2.svg",
+   "T3": "golem/golem-T3.svg",
+   "D": "golem/golem-D.svg"
+  },
+  "wrap": [
+   "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-100 -100 200 200\"><clipPath id=\"c\"><circle r=\"97\"/></clipPath><circle r=\"99\" fill=\"#0b0710\"/><circle r=\"94\" fill=\"#3d2f4e\"/><g clip-path=\"url(#c)\">",
+   "</g></svg>"
+  ]
+ },
+ "MASKS": {
+  "files": {
+   "P1": {
+    "rest": "daimons/lion-v1-rest.svg",
+    "blink": "daimons/lion-v1-blink.svg",
+    "yawn1": "daimons/lion-v1-yawn1.svg",
+    "yawn2": "daimons/lion-v1-yawn2.svg",
+    "yawn3": "daimons/lion-v1-yawn3.svg",
+    "hit1": "daimons/lion-v1-hit1.svg",
+    "hit2": "daimons/lion-v1-hit2.svg",
+    "hit3": "daimons/lion-v1-hit3.svg",
+    "shut": "daimons/lion-v1-shut.svg",
+    "wake": "daimons/lion-v1-wake.svg",
+    "feel1": "daimons/lion-v1-feel1.svg",
+    "feel2": "daimons/lion-v1-feel2.svg"
+   },
+   "P2": {
+    "rest": "daimons/lion-rest.svg",
+    "blink": "daimons/lion-blink.svg",
+    "yawn1": "daimons/lion-yawn1.svg",
+    "yawn2": "daimons/lion-yawn2.svg",
+    "yawn3": "daimons/lion-yawn3.svg",
+    "hit1": "daimons/lion-hit1.svg",
+    "hit2": "daimons/lion-hit2.svg",
+    "hit3": "daimons/lion-hit3.svg",
+    "shut": "daimons/lion-shut.svg",
+    "wake": "daimons/lion-wake.svg",
+    "feel1": "daimons/lion-feel1.svg",
+    "feel2": "daimons/lion-feel2.svg"
+   },
+   "C1": {
+    "rest": "daimons/huorn-v1-rest.svg",
+    "blink": "daimons/huorn-v1-blink.svg",
+    "hit1": "daimons/huorn-v1-hit1.svg",
+    "hit2": "daimons/huorn-v1-hit2.svg",
+    "hit3": "daimons/huorn-v1-hit3.svg",
+    "shut": "daimons/huorn-v1-shut.svg",
+    "wake": "daimons/huorn-v1-wake.svg",
+    "feel1": "daimons/huorn-v1-feel1.svg",
+    "feel2": "daimons/huorn-v1-feel2.svg"
+   },
+   "C2": {
+    "rest": "daimons/huorn-rest.svg",
+    "blink": "daimons/huorn-blink.svg",
+    "hit1": "daimons/huorn-hit1.svg",
+    "hit2": "daimons/huorn-hit2.svg",
+    "hit3": "daimons/huorn-hit3.svg",
+    "shut": "daimons/huorn-shut.svg",
+    "wake": "daimons/huorn-wake.svg",
+    "feel1": "daimons/huorn-feel1.svg",
+    "feel2": "daimons/huorn-feel2.svg"
+   },
+   "Y1": {
+    "rest": "daimons/vulture-rest.svg",
+    "blink": "daimons/vulture-blink.svg",
+    "hit1": "daimons/vulture-hit1.svg",
+    "hit2": "daimons/vulture-hit2.svg",
+    "hit3": "daimons/vulture-hit3.svg",
+    "shut": "daimons/vulture-shut.svg",
+    "wake": "daimons/vulture-wake.svg",
+    "feel1": "daimons/vulture-feel1.svg",
+    "feel2": "daimons/vulture-feel2.svg"
+   },
+   "Y2": {
+    "rest": "daimons/vulture-v2-rest.svg",
+    "blink": "daimons/vulture-v2-blink.svg",
+    "hit1": "daimons/vulture-v2-hit1.svg",
+    "hit2": "daimons/vulture-v2-hit2.svg",
+    "hit3": "daimons/vulture-v2-hit3.svg",
+    "shut": "daimons/vulture-v2-shut.svg",
+    "wake": "daimons/vulture-v2-wake.svg",
+    "feel1": "daimons/vulture-v2-feel1.svg",
+    "feel2": "daimons/vulture-v2-feel2.svg"
+   }
+  },
+  "wrap": [
+   "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-110 -110 220 220\">",
+   "</svg>"
+  ]
+ },
+ "GI": {
+  "files": {
+   "B": "icons/golem-B.svg",
+   "Bk": "icons/golem-Bk.svg",
+   "L1": "icons/golem-L1.svg",
+   "L2": "icons/golem-L2.svg",
+   "R1": "icons/golem-R1.svg",
+   "R2": "icons/golem-R2.svg",
+   "S1": "icons/golem-S1.svg",
+   "S2": "icons/golem-S2.svg",
+   "M": "icons/golem-M.svg",
+   "T1": "icons/golem-T1.svg",
+   "T2": "icons/golem-T2.svg",
+   "T3": "icons/golem-T3.svg",
+   "D": "icons/golem-D.svg"
+  }
+ },
+ "MI": {
+  "files": {
+   "P1": "icons/lion-v1.svg",
+   "P2": "icons/lion.svg",
+   "C1": "icons/huorn-v1.svg",
+   "C2": "icons/huorn.svg",
+   "Y1": "icons/vulture.svg",
+   "Y2": "icons/vulture-v2.svg"
+  }
+ }
+}

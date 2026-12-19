@@ -1,5 +1,7 @@
 # Helwich, look round 12
 
+> The round 12 pack's README, kept for the generators. In this repo the page is built from `../src/`, the SVGs are in `../art/`, the films in `../films/`, `tokens.json` at the root, and these generators (`src/` below) are here in `art-src/`.
+
 Unpack into `Pipeline/Projects/Helwich/V2/look/round12/`. What everything is and what comes next: *Helwich V2 - Visual Spec v3* in the vault.
 
 - `helwich-demo-round12.html`: the demo, one file. Opens with a double click; films 1 to 4 have to lie next to it as film1.mp4 to film4.mp4. Edit it by hand from here on.
