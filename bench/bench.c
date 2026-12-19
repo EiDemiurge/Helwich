@@ -73,13 +73,13 @@ static void merge_parts(Stat*Z,int*bots,int*n){char*buf=strdup(MERGE);*bots=0;
    double*d=(double*)z;const double*e=(const double*)&r;for(size_t k=0;k<offsetof(Stat,n)/sizeof(double);k++)d[k]+=e[k];z->n+=r.n;z->big+=r.big;*bots|=1<<b;}
   fclose(f);}
  free(buf);if(!*bots){fprintf(stderr,"? no parts\n");exit(1);}*n=Z[__builtin_ctz(*bots)].n;}
-int main(int c,char**v){P_default();int n=100,s0=1000,bots=7;int seed=0;const char*tag="";int ccal=1;
+int main(int c,char**v){P_args(c,v);int n=100,s0=1000,bots=7;int seed=0;const char*tag="";int ccal=1;
  for(int i=1;i<c;i++){char*q=strchr(v[i],'=');if(!q)continue;if(P_set(v[i]))continue;if(!strcmp(v[i],"fast=1")){for(int j=0;j<6;j++){STY[j].W=10;STY[j].K=8;if(STY[j].depth>2)STY[j].depth=2;}}else if(!strncmp(v[i],"n=",2))n=atoi(q+1);else if(!strncmp(v[i],"s0=",3))s0=atoi(q+1);else if(!strncmp(v[i],"bots=",5))bots=atoi(q+1);else if(!strncmp(v[i],"verb=",5)){VERB=1;seed=atoi(q+1);}else if(!strncmp(v[i],"tag=",4))tag=q+1;else if(!strncmp(v[i],"out=",4))OUT=q+1;else if(!strncmp(v[i],"merge=",6)){MERGE=q+1;ccal=0;}else if(!strncmp(v[i],"vbar=",5)){VBAR=atof(q+1);ccal=0;}else if(v[i][0]=='w'&&v[i][1]>='0'&&v[i][1]<='9')WT[atoi(v[i]+1)]=atof(q+1);else if(!strncmp(v[i],"depth=",6)){for(int j=0;j<3;j++)STY[j].depth=atoi(q+1);}else if(!strncmp(v[i],"W=",2)){for(int j=0;j<3;j++)STY[j].W=atoi(q+1);}else if(!strncmp(v[i],"K=",2)){for(int j=0;j<3;j++)STY[j].K=atoi(q+1);}else{fprintf(stderr,"? %s\n",v[i]);return 1;}}
  geo_init();seals_init();bots_alloc();
  if(ccal){VERB^=0;int vb=VERB;VERB=0;for(int k=0;k<2;k++){Stat z;memset(&z,0,sizeof z);z.L=calloc(64,8);for(int i=0;i<16;i++)night(90000+i,&STY[4],&z,0);double f=z.light/(z.fr+1e-9);if(f<20)f=20;VBAR=f;}VERB=vb;}
  if(VERB){Stat z;memset(&z,0,sizeof z);z.L=calloc(8,8);for(int b=0;b<7;b++)if(bots>>b&1){printf("### %s\n",BN[b]);night(seed,&STY[b==6?2:b],&z,b==6);}return 0;}
  static Stat Z[7];if(MERGE)merge_parts(Z,&bots,&n);
- if(!OUT)printf("== %s vbar %.0f n %d\n",tag,VBAR,n);clock_t t=clock();
+ if(!OUT){const char*d=P_diff();printf("== %s vbar %.0f n %d | rules %s%s%s\n",tag,VBAR,n,RULESET,*d?": ":"",d);}clock_t t=clock();
  for(int b=0;b<7;b++)if(bots>>b&1){Stat*z=&Z[b];if(!MERGE){z->L=calloc(n,8);for(int i=0;i<n;i++)night(s0+i,&STY[b==6?2:b],z,b==6);}if(OUT)continue;
   report(BN[b],z);LIGHT[b]=z->L;if(getenv("DUMP")){char fn[200];sprintf(fn,"%s/%s.lights",getenv("DUMP"),BN[b]);FILE*f=fopen(fn,"w");for(int i=0;i<n;i++)fprintf(f,"%.0f\n",z->L[i]);fclose(f);}}
  if(OUT){write_part(Z,bots);return 0;}

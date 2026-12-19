@@ -48,11 +48,32 @@ static void P_default(void){
  PARAMS
 #undef X
 }
-static int P_set(const char*a){char k[64];const char*q=strchr(a,'=');if(!q)return 0;int n=q-a;memcpy(k,a,n);k[n]=0;int v=atoi(q+1);
+static int P_set(const char*a){char k[64];const char*q=strchr(a,'=');if(!q||q-a>=64)return 0;int n=q-a;memcpy(k,a,n);k[n]=0;int v=atoi(q+1);
+ if(!strcmp(k,"rules"))return 1;                   // applied by P_args, before every other switch
 #define X(n,d) if(!strcmp(k,#n)){P.n=v;return 1;}
  PARAMS
 #undef X
  return 0;}
+// ---------- rules sets ----------
+// A rules set names a whole set of switches. The next set is one more line here.
+static const struct{const char*name,*sw,*what;}RULES[]={
+ {"v2", "",                "the V2 bench as tuned: every switch off (default)"},
+ {"r12","two=1 walkers=3", "the round 12 game: II on, three Sleepers, the Golem starts on the empty ring"},
+};
+#define NRULES ((int)(sizeof RULES/sizeof*RULES))
+static const char*RULESET="v2";
+static void rules_apply(const char*name){for(int r=0;r<NRULES;r++)if(!strcmp(RULES[r].name,name)){char b[256];strcpy(b,RULES[r].sw);
+   for(char*t=strtok(b," ");t;t=strtok(0," ")){if(!P_set(t)){fprintf(stderr,"? rules %s: %s\n",name,t);exit(1);}}
+   RULESET=RULES[r].name;return;}
+ fprintf(stderr,"? rules=%s; known:",name);for(int r=0;r<NRULES;r++)fprintf(stderr," %s",RULES[r].name);fprintf(stderr,"\n");exit(1);}
+// defaults, then the rules set (the last rules= wins), so switches given anywhere on the line override it
+static void P_args(int c,char**v){P_default();for(int i=1;i<c;i++)if(!strncmp(v[i],"rules=",6))rules_apply(v[i]+6);}
+// every parameter that differs from the engine default, as "k=v k=v" (empty for rules=v2 untouched)
+static const char*P_diff(void){static char b[1024];int n=0;b[0]=0;
+#define X(k,d) if(P.k!=d)n+=snprintf(b+n,sizeof b-n,"%s%s=%d",n?" ":"",#k,P.k);
+ PARAMS
+#undef X
+ return b;}
 static Stone ST[40];static int NST;
 static i8 TAB[4][3];                                 // 0 Low,1 Mid,2 High
 static int SG[6],SR[6];
