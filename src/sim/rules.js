@@ -428,74 +428,82 @@ const Sim = (() => {
     ev('TURN', { turn: s.turn });
   }
   const deckSize = (s) => s.draw.length + s.discard.length + (s.front ? 1 : 0);
-  /** null when allowed, otherwise the reason in Faust's words */
+  const whole = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+  /** null when the command is legal, otherwise the reason in Faust's words. Exactly the commands of legal(s) pass;
+      anything else (a wrong type, a value out of range, a Purge of colours that make no seal here) gets a reason */
   function blocked(s, cmd) {
     if (s.phase === 'over') return 'the night is over';
-    if (s.phase === 'pick') return cmd.type === 'pick' ? null : 'take a stone first';
+    if (!cmd || typeof cmd !== 'object') return 'no such command';
+    if (s.phase === 'pick')
+      return cmd.type !== 'pick' ? 'take a stone first' : whole(cmd.i, 0, s.offers.length - 1) ? null : 'no such stone';
     const heart = s.zone === 4,
       act = canAct(s);
     switch (cmd.type) {
+      case 'pick':
+        return 'nothing to take';
       case 'move':
-        return !adjacent(s.zone, cmd.to) ? 'too far!' : act ? null : 'no heat left';
+        return !whole(cmd.to, 0, 4) ? 'no such place' : !adjacent(s.zone, cmd.to) ? 'too far!' : act ? null : 'no heat left';
       case 'rotate':
-        return heart
-          ? act || s.open
-            ? null
-            : 'no heat left'
-          : !act
-            ? 'no heat left'
-            : ringTurn(clone(s), s.zone, cmd.dir)
+        return cmd.dir !== 1 && cmd.dir !== -1
+          ? 'no such way'
+          : heart
+            ? act || s.open
               ? null
-              : 'metal in the way!';
+              : 'no heat left'
+            : !act
+              ? 'no heat left'
+              : ringTurn(clone(s), s.zone, cmd.dir)
+                ? null
+                : 'metal in the way!';
       case 'open':
         return !heart ? 'only at the heart' : s.open ? 'already open' : act ? null : 'no heat left';
-      case 'purge':
-        return heart
-          ? 'not the heart!'
-          : !act
-            ? 'no heat left'
-            : purgeOptions(s, s.zone).length
-              ? null
-              : 'no seal here';
+      case 'purge': {
+        if (heart) return 'not the heart!';
+        if (!act) return 'no heat left';
+        const o = purgeOptions(s, s.zone);
+        return !o.length
+          ? 'no seal here'
+          : Array.isArray(cmd.cols) && o.some((x) => String(x.cols) === String(cmd.cols))
+            ? null
+            : 'not that seal';
+      }
       case 'cycle':
-        return heart && !s.open ? 'the heart is shut' : null;
+        return heart && !s.open ? 'the heart is shut' : !s.front ? 'no stone' : whole(cmd.rot, 0, 5) ? null : 'no such turn';
       case 'burn':
-        return heart && !s.open ? 'the heart is shut' : deckSize(s) > K.BURN_FLOOR ? null : 'too few stones left';
-      case 'freeze':
-        return !heart
-          ? 'only at the heart'
-          : s.warmth > 0
-            ? 'still too warm'
-            : cmd.choice === 'keep' && deckSize(s) >= K.CAP
-              ? 'the deck is full'
-              : null;
+        return heart && !s.open
+          ? 'the heart is shut'
+          : !s.front
+            ? 'no stone'
+            : !whole(cmd.rot, 0, 5)
+              ? 'no such turn'
+              : deckSize(s) > K.BURN_FLOOR
+                ? null
+                : 'too few stones left';
+      case 'pass':
+        return null;
+      case 'freeze': {
+        if (!heart) return 'only at the heart';
+        if (s.warmth > 0) return 'still too warm';
+        const b = bestSeal(s);
+        if (b ? cmd.choice !== 'sacrifice' && cmd.choice !== 'keep' : cmd.choice !== 'empty')
+          return b ? 'a seal is there: sacrifice or keep it' : 'no seal: freeze it empty';
+        return cmd.choice === 'keep' && deckSize(s) >= K.CAP ? 'the deck is full' : null;
+      }
     }
-    return null;
+    return 'no such command';
   }
   /** every legal command, in the order of Backend Spec v7 § 6 (the bench's trace counts the same list) */
   function legal(s) {
     if (s.phase === 'over') return [];
     if (s.phase === 'pick') return s.offers.map((_, i) => ({ type: 'pick', i }));
-    const c = [],
-      heart = s.zone === 4,
-      act = canAct(s),
-      deck = deckSize(s);
-    if (act) for (let to = 0; to < 5; to++) if (adjacent(s.zone, to)) c.push({ type: 'move', to });
-    for (const dir of [-1, 1]) if (heart ? act || s.open : act && ringTurn(clone(s), s.zone, dir)) c.push({ type: 'rotate', dir });
-    if (heart && !s.open && act) c.push({ type: 'open' });
-    if (!heart && act) for (const o of purgeOptions(s, s.zone)) c.push({ type: 'purge', cols: o.cols });
-    if (!heart || s.open) {
-      for (let rot = 0; rot < 6; rot++) c.push({ type: 'cycle', rot });
-      if (deck > K.BURN_FLOOR) for (let rot = 0; rot < 6; rot++) c.push({ type: 'burn', rot });
-    }
+    const c = [0, 1, 2, 3, 4].map((to) => ({ type: 'move', to }));
+    c.push({ type: 'rotate', dir: -1 }, { type: 'rotate', dir: 1 }, { type: 'open' });
+    if (s.zone < 4) for (const o of purgeOptions(s, s.zone)) c.push({ type: 'purge', cols: o.cols });
+    for (let rot = 0; rot < 6; rot++) c.push({ type: 'cycle', rot });
+    for (let rot = 0; rot < 6; rot++) c.push({ type: 'burn', rot });
     c.push({ type: 'pass' });
-    if (heart && s.warmth <= 0) {
-      if (bestSeal(s)) {
-        c.push({ type: 'freeze', choice: 'sacrifice' });
-        if (deck < K.CAP) c.push({ type: 'freeze', choice: 'keep' });
-      } else c.push({ type: 'freeze', choice: 'empty' });
-    }
-    return c;
+    for (const choice of ['sacrifice', 'keep', 'empty']) c.push({ type: 'freeze', choice });
+    return c.filter((x) => !blocked(s, x));
   }
   function run(s, cmd, dry) {
     const stone = s.front ? s.stones[s.front] : null,
@@ -698,7 +706,7 @@ const Sim = (() => {
   }
   function apply(s0, cmd) {
     const why = blocked(s0, cmd);
-    if (why) throw new Error('ILLEGAL_COMMAND ' + cmd.type + ': ' + why);
+    if (why) throw new Error('ILLEGAL_COMMAND ' + (cmd && cmd.type) + ': ' + why);
     const s = clone(s0);
     EV = [];
     run(s, cmd, false);
