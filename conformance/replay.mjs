@@ -1,48 +1,40 @@
 // @ts-check
-/* Replays traces.json against an implementation of the V2 backend.
-   node replay.mjs [path to a module exporting newNight, legalCommands, applyCommand] */
+/* Replays conformance traces (format v7 or v8) against an implementation of the backend.
+   node replay.mjs [module] [traces file]
+   module: exports legalCommands, applyCommand and newNight(seed) and/or fromStart(start); default ./reference.mjs.
+   traces: default ./traces.json (v7, 806 nights). A v8 night carries its start state: fromStart(start) builds it when the
+   module has it, else newNight(seed) must reproduce it. */
 import { readFileSync } from 'node:fs';
-const impl = await import(process.argv[2] ? new URL(process.argv[2], 'file://' + process.cwd() + '/') .href : './reference.mjs');
+import { pathToFileURL } from 'node:url';
+import { digest, view, view2, same, diff, mismatch } from './digest.mjs';
+const args = process.argv.slice(2), file = args.find((a) => a.endsWith('.json')), mod = args.find((a) => !a.endsWith('.json'));
+const impl = await import(mod ? pathToFileURL(mod).href : './reference.mjs');
 const step = (s, c) => { const r = impl.applyCommand(s, c); return r.state ?? r; };
-const T = JSON.parse(readFileSync(new URL('./traces.json', import.meta.url), 'utf8'));
-const END = [null, 'resets', 'stop', 'dawn'];
-
-/** the digest: FNV-1a over whole integers, in this order */
-export function digest(s) {
-  let h = 2166136261 >>> 0;
-  const mix = (v) => { h = Math.imul(h ^ (v >>> 0), 16777619) >>> 0; };
-  s.e.forEach(mix); s.m.forEach(mix);
-  [s.zone, s.machine, s.warmth, s.open, s.acts, s.sinceFreeze, s.turn, s.resets, s.boils, s.glow, s.light, END.indexOf(s.end)].forEach(mix);
-  for (const w of s.walkers) [w.ring, w.ptr, w.col, w.dir, w.daimon].forEach(mix);
-  mix(s.front ?? 0); mix(s.draw.length); s.draw.forEach(mix); mix(s.discard.length); s.discard.forEach(mix);
-  s.revealed.flat().forEach(mix);
-  Object.keys(s.stones).map(Number).sort((a, b) => a - b).forEach((id) => mix(s.stones[id].cycled));
-  mix(s.rng); return h;
-}
-const view = (s) => ({ e: s.e, m: s.m, zone: s.zone, machine: s.machine, warmth: s.warmth, open: s.open, acts: s.acts, sinceFreeze: s.sinceFreeze, turn: s.turn, resets: s.resets, boils: s.boils, glow: s.glow, light: s.light,
-  walkers: s.walkers, front: s.front ?? 0, draw: s.draw, discard: s.discard, revealed: s.revealed, cycled: Object.keys(s.stones).map(Number).sort((a, b) => a - b).map((id) => s.stones[id].cycled), rng: s.rng, end: s.end ?? '' });
+const T = JSON.parse(readFileSync(file ?? new URL('./traces.json', import.meta.url), 'utf8'));
+const V8 = T.version >= 8;
 let steps = 0, bad = 0;
-function fail(msg, a, b) { if (bad++ < 5) { console.log('MISMATCH', msg); if (a) for (const k of Object.keys(a)) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) console.log('   ', k, 'expected', JSON.stringify(b[k]), 'got', JSON.stringify(a[k])); } }
+function fail(msg, a, b) { if (bad++ < 5) { console.log('MISMATCH', msg); if (a) console.log(diff(a, b).join('\n')); } }
+const why = V8 && mismatch(impl, T.rules, T.switches); if (why) { console.log(why); process.exit(1); }
+const begin = (t) => (V8 && impl.fromStart ? impl.fromStart(t.start) : impl.newNight(t.seed));
 
 for (const t of T.full) {
-  let s = impl.newNight(t.seed);
-  if (JSON.stringify(s.table) !== JSON.stringify(t.table)) fail(`seed ${t.seed} table`);
-  if (JSON.stringify(view(s)) !== JSON.stringify(view2(t.start))) { fail(`seed ${t.seed} start`, view(s), t.start); continue; }
+  let s = begin(t); const table = V8 ? t.start.table : t.table;
+  if (!same(s.table, table)) fail(`seed ${t.seed} table`);
+  if (!same(view(s, V8), view2(t.start, V8))) { fail(`seed ${t.seed} start`, view(s, V8), view2(t.start, V8)); continue; }
   for (const [i, x] of t.steps.entries()) {
     const n = impl.legalCommands(s).length; s = step(s, x.cmd); steps++;
     if (n !== x.legal) fail(`seed ${t.seed} step ${i} legal ${n} vs ${x.legal} before ${JSON.stringify(x.cmd)}`);
-    if (JSON.stringify(s.offers ?? []) !== JSON.stringify(x.offers)) fail(`seed ${t.seed} step ${i} offers ${s.offers} vs ${x.offers}`);
-    if (JSON.stringify(view(s)) !== JSON.stringify(view2(x.state))) { fail(`seed ${t.seed} step ${i} ${JSON.stringify(x.cmd)}`, view(s), x.state); break; }
+    if (!same(s.offers ?? [], x.offers)) fail(`seed ${t.seed} step ${i} offers ${s.offers} vs ${x.offers}`);
+    if (!same(view(s, V8), view2(x.state, V8))) { fail(`seed ${t.seed} step ${i} ${JSON.stringify(x.cmd)}`, view(s, V8), view2(x.state, V8)); break; }
   }
 }
-function view2(x) { const o = {}; for (const k of ['e', 'm', 'zone', 'machine', 'warmth', 'open', 'acts', 'sinceFreeze', 'turn', 'resets', 'boils', 'glow', 'light', 'walkers', 'front', 'draw', 'discard', 'revealed', 'cycled', 'rng', 'end']) o[k] = x[k]; return o; }
 for (const t of T.digest) {
-  let s = impl.newNight(t.seed);
-  if (digest(s) !== t.d0) { fail(`seed ${t.seed} start digest`); continue; }
+  let s = begin(t);
+  if (digest(s, V8) !== t.d0) { fail(`seed ${t.seed} start digest`, V8 ? view(s) : undefined, V8 ? view2(t.start) : undefined); continue; }
   for (const [i, [cmd, legal, d]] of t.steps.entries()) {
     const n = impl.legalCommands(s).length; s = step(s, cmd); steps++;
-    if (n !== legal || digest(s) !== d) { fail(`seed ${t.seed} step ${i} ${JSON.stringify(cmd)} legal ${n}/${legal} digest ${digest(s)}/${d}`); break; }
+    if (n !== legal || digest(s, V8) !== d) { fail(`seed ${t.seed} step ${i} ${JSON.stringify(cmd)} legal ${n}/${legal} digest ${digest(s, V8)}/${d}`); break; }
   }
 }
-console.log(bad ? `${bad} mismatches in ${steps} steps` : `ok: ${T.full.length + T.digest.length} nights, ${steps} commands, every state equal`);
+console.log(bad ? `${bad} mismatches in ${steps} steps` : `ok: ${T.full.length + T.digest.length} nights${V8 ? ` (v8, rules ${T.rules})` : ''}, ${steps} commands, every state equal`);
 process.exit(bad ? 1 : 0);
