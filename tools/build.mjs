@@ -47,6 +47,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const out = path.join(ROOT, 'dist'), html = build();
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, 'helwich.html'), html);
+  fs.writeFileSync(path.join(out, 'index.html'), html); // the web page (GitHub Pages, itch.io)
   for (const f of FILMS) fs.copyFileSync(path.join(ROOT, 'films', f), path.join(out, f));
   console.log(`dist/helwich.html ${(html.length / 1048576).toFixed(2)} MB, films ${FILMS.join(' ')}`);
 }

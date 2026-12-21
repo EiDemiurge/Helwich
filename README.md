@@ -2,6 +2,11 @@
 
 A hex puzzle about an alchemist's night, played in the browser: five hexagon rings, a clay Golem, Daimons in masks, a Machine to keep warm until Dawn. This is the round 12 demo split into source files; it plays exactly as the one-file original (tag `round-12`).
 
+
+## Play
+
+Online: https://eidemiurge.github.io/Helwich/ (built and published by `.github/workflows/pages.yml` on every push to `main`). Offline: `npm run build`, then open `dist/helwich.html`.
+
 ## Run
 
     npm install          # once: Playwright, for the tests only
