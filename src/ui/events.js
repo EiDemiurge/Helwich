@@ -31,7 +31,7 @@ async function play(evs, cmd, from, r) {
       case 'ROTATED':
         await turnRing(e.zone, e.dir, r.board, from);
         for (const c of e.locked) {
-          say(`${MET[V.m[c]]} locked in the heart`);
+          say(`${MET[V.m[c]]} locked in the Crucible`);
           sparks(CP[c], 30, 8, '#fff');
         }
         break;
@@ -46,7 +46,7 @@ async function play(evs, cmd, from, r) {
         hubOpen(1);
         HEART.forEach(drawCell);
         sparks([0, 0], 40, 14);
-        say('the heart stands open');
+        say('the Crucible stands open');
         break;
       case 'PURGED': {
         outline(e.seal);
@@ -66,7 +66,7 @@ async function play(evs, cmd, from, r) {
         }
         await f;
         $('tint').className = '';
-        say(e.heartHit.length ? 'burnt, and the heart with it' : `the ${e.name} burns`);
+        say(e.heartHit.length ? 'burnt, and the Crucible with it' : `the ${cap(e.name)} burns`);
         r.hot = e.burned;
         break;
       }
@@ -75,7 +75,7 @@ async function play(evs, cmd, from, r) {
         await motes(src.length ? src : [SEAT[V.zone]], Math.max(6, e.amount));
         putGlow(e.glow);
         sparks([0, 0], 34, 8);
-        say(`+${e.amount} Glow, ${e.glow} in the heart`);
+        say(`+${e.amount} Glow, ${e.glow} in the Crucible`);
         break;
       }
       case 'SPILLED': {
@@ -112,13 +112,17 @@ async function play(evs, cmd, from, r) {
           if (t === 1) g.remove();
         });
         r.hot = e.cells;
-        say(`${words[e.cells.length]} dissolved`);
+        say(`${words[e.cells.length]} matched`);
         await wait(240);
         break;
       }
       case 'GOLD':
         await stamp([[e.cell, 3]]);
         say('Gold!');
+        break;
+      case 'GILDED':
+        await stamp(e.cells.map((c) => [c, 3]));
+        say(`${words[e.cells.length]} turned to Gold`);
         break;
       case 'VEINED':
         await wait(120);
@@ -151,7 +155,15 @@ async function play(evs, cmd, from, r) {
         break;
       }
       case 'PASSED':
-        say('passed');
+        say('pushed out');
+        break;
+      case 'RESHUFFLED':
+        say('the discard stirred back in');
+        break;
+      case 'PUSHED':
+        rot = 0;
+        await cardsTo(up(r.state), 240);
+        say(e.back ? `pushed down: ${e.back === 1 ? 'the next' : 'the one after next'} comes up` : 'pushed: nothing to swap');
         break;
       case 'BOILED':
         await boilUp(e.offers, r.state, evs[i + 1]?.t === 'MISSED');
@@ -655,7 +667,7 @@ async function ending(e) {
   const x = $('end');
   x.querySelector('h3').textContent = e.met
     ? 'The dark holds off'
-    : { stop: 'The heart has stopped', dawn: 'Dawn', resets: 'No Sleepers left to spend' }[e.end];
+    : { stop: 'The Crucible has stopped', dawn: 'Dawn', resets: 'No Sleepers left to spend' }[e.end];
   x.querySelector('p').textContent =
     `${e.light.toLocaleString('en')} of 1,500 Radiance given. ${e.met ? 'The horde stays outside.' : 'It was not enough.'}`;
   x.className = 'on';

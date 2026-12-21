@@ -52,20 +52,20 @@ mk('open', 'Open', 'open', $('gb'));
 mk('purge', 'Purge', 'purge', $('gb'));
 mk('cycle', 'Spill', 'spill', $('fb'));
 mk('burn', 'Burn', 'burn', $('fb'));
-mk('pass', 'Pass', 'pass', $('fb'));
+mk('pass', 'Push', 'pass', $('fb'));
 mk('freeze', 'Freeze', 'freeze', $('fb'));
 const neighbours = () => [0, 1, 2, 3, 4].filter((z) => Sim.adjacent(S.zone, z));
 const why = (id) => (id === 'move' ? Sim.blocked(S, { type: 'move', to: neighbours()[0] }) : Sim.blocked(S, CMD[id]()));
 function labels() {
   $('deck').innerHTML =
-    `${S.draw.length} stones in the fluid, ${S.discard.length} out<br>Next boil brings up ${Sim.K.DRAFT[Math.min(S.boils, 3)]}`;
+    `${S.draw.length} stones in the Fluid, ${S.discard.length} out<br>Next Boil brings up ${Sim.K.DRAFT[Math.min(S.boils, 3)]}`;
   if (S.phase !== 'play') return;
   for (const id in B) B[id].setAttribute('aria-disabled', !!why(id));
   $('rot').classList.toggle('off', !!why('cw') && !!why('ccw'));
   const m = S.front && !why('cycle') && Sim.matchAt(S, S.stones[S.front], S.zone, rot),
     hit = m && (m.cols || m.mets);
   B.cycle.innerHTML =
-    icon(hit ? 'dissolve' : 'spill') + `<u style="text-decoration:none">${hit ? 'Dissolve' : 'Spill'}</u>`;
+    icon(hit ? 'dissolve' : 'spill') + `<u style="text-decoration:none">${hit ? 'Match' : 'Spill'}</u>`;
   B.cycle.classList.toggle('ready', !!hit);
   B.freeze.classList.toggle('ready', !why('freeze'));
   $('pgolem').classList.toggle('paid', S.acts >= 1 && !(S.zone === 4 && S.open));

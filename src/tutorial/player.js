@@ -7,7 +7,7 @@
 
 export const SCRIPT = '🕂 Helwich V2 - Tutorial Script.md';
 const ZONES = ['north', 'east', 'south', 'west', 'heart'],
-  ESS = ['red', 'blue', 'green'],
+  ESS = ['purple', 'cyan', 'yellow'],
   MET = ['lead', 'iron', 'copper', 'gold'];
 const HEART = [3, 11, 10, 12, 20, 19],
   WALK = [
@@ -108,7 +108,7 @@ function boardLine(s, k, a, err) {
   if (z >= 0 && z < 4) {
     if (a.length !== 6) return err(`${k} needs six hexes`);
     a.forEach((h, i) => {
-      s.e[z * 6 + i] = 'rbg'.indexOf(h[0]);
+      s.e[z * 6 + i] = 'pcy'.indexOf(h[0]);
       s.m[z * 6 + i] = 'LICG'.indexOf(h[1]);
     });
     return;

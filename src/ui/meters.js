@@ -16,7 +16,7 @@ for (const [k, c] of Object.entries(COL)) {
       { x: c.x, y: top - 16, 'font-size': 31, 'text-anchor': 'middle', style: 'font-family:var(--disp)' },
       cl,
     ));
-  t.textContent = k === 'machine' ? 'Machine' : 'Heart';
+  t.textContent = k === 'machine' ? 'Machine' : 'Crucible';
   c.tube = el('rect', { x: c.x - 9, y: top, width: 18, height: 540 - top, fill: '#43384a' }, cl);
   c.bar = el('rect', { x: c.x - 9, width: 18, fill: '#ffc277' }, cl);
   c.bulb = el('circle', { cx: c.x, cy: 550, r: 22, fill: '#ffc277' }, cl);
@@ -100,15 +100,15 @@ function explain(f) {
   const neg = (n) => String(Math.round(n)).replace('-', '−'),
     lines = S.open
       ? [
-          d ? `Heart ${d > 0 ? '+' : '−'}${Math.abs(d)} this turn` : 'The Heart stays',
+          d ? `Crucible ${d > 0 ? '+' : '−'}${Math.abs(d)} this turn` : 'The Crucible stays',
           `Open, it runs after the`,
-          `Machine (${neg(M)}): 4 a turn,`,
+          `Machine (now ${neg(S.machine)}): 4 a turn,`,
           'up as well as down',
         ]
       : [
-          `Heart −${Math.abs(d)} this turn`,
+          `Crucible −${Math.abs(d)} this turn`,
           ...(a - M > 3
-            ? ['It chases the Machine', `(now ${neg(M)}), 3 a turn at most`]
+            ? ['It chases the Machine', `(now ${neg(S.machine)}), 3 a turn at most`]
             : a > M
               ? ['Nearly at the Machine: it slows,', 'but loses 1 at least']
               : ['Colder than the Machine, but', 'shut it still loses 1 a turn']),
@@ -146,14 +146,14 @@ function explain(f) {
   });
   const st = S.front && S.stones[S.front];
   if (st) {
-    const [A, B2] = [Sim.fxOf(st, 0), Sim.fxOf(st, 1)],
+    const [A, B2] = [Sim.fxOf(st, 0, S), Sim.fxOf(st, 1, S)],
       w = {
         kindle: ['Kindle', (n) => `Machine +${n}`],
         vein: ['Vein', (n) => `${n} metals fall in`],
         gleam: ['Gleam', (n) => `+${n} Glow`],
       }[A.kind];
     $('why').innerHTML =
-      `<b>${/^[aeiou]/.test(st.seal) ? 'An' : 'A'} ${cap(st.seal)} carries ${w[0]}</b><br>Dissolved: ${w[1](A.amount)}<br>Burned: ${w[1](B2.amount).replace(' fall in', '')}, then gone`;
+      `<b>${/^[aeiou]/i.test(cap(st.seal)) ? 'An' : 'A'} ${cap(st.seal)} carries ${w[0]}</b><br>Matched: ${w[1](A.amount)}<br>Burned: ${B2.kind === 'gold' ? `${B2.amount} of its metals turn to Gold` : w[1](B2.amount).replace(' fall in', '')}, then gone`;
   }
 }
 function ghosts(f, dm) {
@@ -275,6 +275,6 @@ function putLight(v) {
 }
 function putGlow(v) {
   V.glow = v;
-  glowT.textContent = v ? `+ ${v} Glow in the heart` : '';
+  glowT.textContent = v ? `+ ${v} Glow in the Crucible` : '';
   heartGlow.setAttribute('opacity', Math.min(1, v / 26));
 }

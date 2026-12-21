@@ -170,12 +170,12 @@ function tip(m, e) {
   let h;
   if (m == null)
     h =
-      'Every metal loves, minds or hates a colour, and it changes every night. <b>Dissolve a pair or Freeze it, and I write it down.</b>';
+      'Every metal loves, minds or hates a colour, and it changes every night. <b>Match a pair or Freeze it, and I write it down.</b>';
   else if (V.revealed[m][e]) {
     const a = V.table[m][e],
       d = deduced(m);
     h =
-      `<b>${MET[m]} ${MOOD[a]} ${low(e)}.</b> In the Heart that pair gives me ${PAYS[m][a]}.` +
+      `<b>${MET[m]} ${MOOD[a]} ${low(e)}.</b> In the Crucible that pair gives me ${PAYS[m][a]}.` +
       (d.length ? ` So it must ${['hate', 'mind', 'love'][d[0][1]]} ${low(d[0][0])}!` : '');
   } else {
     const d = deduced(m).find((q) => q[0] === e);

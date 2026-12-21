@@ -107,8 +107,9 @@ function preview(cmd) {
   if (f) f.say = cmd.type !== 'move';
   ghosts(f, p.dm);
   const cost = p.cost ? 'costs a flame' : 'free',
-    cold = p.miss
-      ? [`${p.miss.draw} come up:`, p.miss.percent === 0 ? 'one will surely fit' : `${p.miss.percent}% nothing fits`]
+    cold =
+      p.miss && cmd.type === 'purge'
+        ? [`${p.miss.draw} come up:`, p.miss.percent === 0 ? 'one will surely fit' : `${p.miss.percent}% nothing fits`]
       : [];
   switch (cmd.type) {
     case 'cycle': {
@@ -128,7 +129,7 @@ function preview(cmd) {
           `${ESS[st.cols[0]]} runs in`,
           ups ? `${ups} will harden to II` : held ? '' : 'no match, just a spill',
           held ? `${held} II won’t take it` : '',
-          hurt ? 'into the heart too?!' : '',
+          hurt ? 'into the Crucible too?!' : '',
         ]);
       } else {
         outline(p.cells);
@@ -136,6 +137,7 @@ function preview(cmd) {
           kindle: `+${p.fx.amount} heat on top`,
           vein: `${p.fx.amount} metals fall in`,
           gleam: `+${p.fx.amount} Glow`,
+          gold: `${p.fx.amount} metals turn to Gold`,
         }[p.fx.kind];
         notes([
           p.kind === 'double' ? 'Gold!!' : `these ${words[p.cells.length]} go!`,
@@ -185,14 +187,23 @@ function preview(cmd) {
       });
       notes([
         `${MET[st.metals[0]]}, burnt in`,
-        { kindle: `and +${p.fx.amount} heat!`, vein: `${p.fx.amount} more fall in`, gleam: `and ${p.fx.amount} Glow!` }[
-          p.fx.kind
-        ],
+        {
+          kindle: `and +${p.fx.amount} heat!`,
+          vein: `${p.fx.amount} more fall in`,
+          gleam: `and ${p.fx.amount} Glow!`,
+          gold: `${words[p.fx.amount]} of them turn to Gold!`,
+        }[p.fx.kind],
         'and the stone is gone',
       ]);
       break;
     case 'pass':
-      notes(['not this one', 'let the turn go'], z, false);
+      notes(
+        Sim.RULES[S.rules]?.push
+          ? ['push it down', 'it swaps with one of the next two', 'the turn ends']
+          : ['not this one', 'let the turn go'],
+        z,
+        false,
+      );
       break;
     case 'move': {
       const a = SEAT[z],
@@ -214,7 +225,7 @@ function preview(cmd) {
         l = S.walkers.find((w) => w.daimon && w.ring === z && S.m[nextCell(w)] >= 0);
       notes(
         [
-          d ? `guard the ${MET[S.m[nextCell(d)]]}!` : cmd.to === 4 ? 'to the heart' : 'go here?',
+          d ? `guard the ${MET[S.m[nextCell(d)]]}!` : cmd.to === 4 ? 'to the Crucible' : 'go here?',
           l ? `then the ${MET[S.m[nextCell(l)]]} is lost` : '',
           cost,
         ],
@@ -247,8 +258,8 @@ function preview(cmd) {
       if (p.locked.length)
         for (const q of p.locked) scribble(gInk, [arc(CP[q], 30, -110, 262, 12)], { col: '#fff', w: 3.2 });
       notes([
-        F ? `${cap(F.c.seal)}!` : rk(now) > rk(was) ? 'that breaks the heart!' : 'like so?',
-        F && F.zone === 4 ? 'right in the heart' : '',
+        F ? `${cap(F.c.seal)}!` : rk(now) > rk(was) ? 'that breaks the Crucible!' : 'like so?',
+        F && F.zone === 4 ? 'right in the Crucible' : '',
         p.locked.length
           ? `the ${MET[p.after.m[p.locked[0]]]} locks in`
           : z === 4 && !S.open
@@ -269,9 +280,10 @@ function preview(cmd) {
         scribble(gInk, cross(x, y, 24), { col: p.heartHit.includes(c) ? '#ff6a3a' : '#ffe0b0', w: 5 });
       });
       notes([
-        `burn the ${p.name}!`,
-        `+${p.pays} heat${p.dg ? `, +${p.dg} Glow` : ''}`,
-        p.heartHit.length ? 'the heart bleeds too!' : '',
+        `burn the ${cap(p.name)}!`,
+        `${words[p.pays]} hexes: +${p.pays * Sim.K.PURGE} heat`,
+        p.dg ? `the Machine is hot: +${p.dg} Glow` : '',
+        p.heartHit.length ? 'the Crucible bleeds too!' : '',
         ...cold,
       ]);
       break;
@@ -289,9 +301,11 @@ function preview(cmd) {
       HOLE.forEach((h, i) => {
         if (i + 1 > S.light / 100 && i < b) h.n.setAttribute('opacity', i < a - 0.5 ? 0.62 : 0.3);
       });
+      const r = !q.best.unknown && Sim.radiance(S, q.best, S.table);
       notes([
         `${cap(q.best.seal)}!`,
-        `${q.lo === q.hi ? q.lo : q.lo + ' to ' + q.hi} Radiance`,
+        r ? `${r.glow} Glow × ${r.refr} Refraction` : 'Glow × Refraction:',
+        `${r && r.radiance !== r.glow * r.refr ? '× Gold: ' : r ? '= ' : ''}${q.lo === q.hi ? q.lo : q.lo + ' to ' + q.hi} Radiance`,
         q.best.unknown
           ? `${words[q.best.unknown]} ${q.best.unknown > 1 ? 'signs' : 'sign'} unknown`
           : 'I know every sign',
@@ -301,10 +315,14 @@ function preview(cmd) {
     }
   }
 }
-const cap = (t) => t[0].toUpperCase() + t.slice(1);
+/** a seal's name on screen (code ids stay: opposite, trivium) */
+const SEALN = { opposite: 'Axis', trivium: 'Triaxis' },
+  cap = (t) => SEALN[t] ?? t[0].toUpperCase() + t.slice(1),
+  /** the rules' reasons speak of the heart; the screen calls it the Crucible */
+  crucible = (t) => String(t).replace(/heart/g, 'Crucible').replace(/Heart/g, 'Crucible');
 function refuse(t) {
   pv = { refused: 1 };
-  notes([t], S.zone, false);
+  notes([crucible(t)], S.zone, false);
   ghosts(Sim.forecast(S));
 }
 function hover(id, z) {
