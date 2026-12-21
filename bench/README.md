@@ -30,8 +30,11 @@ Every argument is `key=value`; they apply to `bench`, `trace` and `pbench.py` al
 |---|---|---|
 | `v2` (default) | none | the V2 bench as tuned |
 | `r12` | `two=1 walkers=3` | the round 12 game: II on, three Sleepers, the Golem starts on the empty ring |
+| `0.9a` | `r12` + `safedis=1 duskess=3 norotempty=1 openfree=1 coronagold=1 push=1 freezeknown=1` | Turn Seed 0.9a, the game's rules now (`src/sim/rules.js` `Sim.RULES`) |
 
-A new set is one line in `RULES` (`engine.h`), plus its adapter in `../test/conformance` for the replay checks.
+A new set is one line in `RULES` (`engine.h`), the same set in `Sim.RULES` (`src/sim/rules.js`) and its switches in `../test/conformance/adapter.mjs`.
+
+**Seeds.** Night `seed` starts from `R = seed·2654435761 + 0x9e3779b9`, stirred 8 times. With three Sleepers the dusk draws in the game's order (draw pile, colours, rings, starts and ways, table, dusk essences), so `Sim.newNight(seed, rules)` makes the same night (checked: `../test/conformance/seeds.mjs`). Four Sleepers keep the V2 order.
 
 ### Bench only
 
@@ -65,12 +68,16 @@ Defaults are the V2 rules. Set by `rules=` or one by one.
 | `two` | 0 | 1: an essence landing on its own colour hardens to II; a II throws other colours off |
 | `twospill` | 0 | 1: as `two`, but only Spills harden |
 | `sprinkle` | 0 | N tries at dusk to put a random essence on a random empty outer hex |
-| `safedis` | 0 | 1: only a Purge's Boil can miss; a Dissolve's Boil never halves the Glow |
+| `safedis` | 0 | 1: only a Purge's Boil can miss; a Dissolve still Boils and offers stones, but never halves the Glow |
 | `boild` | 1 | 1: a Dissolve Boils (0: it doesn't) |
 | `openfree` | 0 | 1: at the open heart a ring rotation carries the metals on its heart hexes (no collision) |
 | `hold` | 0 | 1: a closed heart doesn't cool while the Machine is at least as warm |
 | `closedmin` | 1 | a closed heart cools at least this much a turn |
-| `push` | 0 | Pass becomes Push: 1 swaps the front stone with one of the next two at random, 2 with the next; an empty draw is refilled from the discard first |
+| `push` | 0 | Pass becomes Push: 1 swaps the front stone with one of the next two at random (the next, if only one is left), 2 with the next; an empty draw is refilled from the discard first; free, always possible |
+| `duskess` | 0 | exactly N essences of random colours at dusk, each on a random empty outer hex (after the Sleepers' first touch) |
+| `norotempty` | 0 | 1: no rotation that carries nothing: a ring carries essences on all six hexes and metals off the heart hexes (with `openfree` at the open heart, its heart-hex metals too); the heart its essences, its metals while open |
+| `coronagold` | 0 | 1: a burned Corona turns the first two non-Gold metals it lays (stone order) into Gold instead of veining |
+| `freezeknown` | 0 | 1: the Freeze takes the seal the player can know is best (the game's preview order: highest Radiance the revealed pairs allow, then highest floor, then template order), paid by the table |
 | `iiref` | 0 | Refraction per II in the frozen seal |
 | `iiglow` | 0 | Glow per II in the frozen seal and whenever a II is used up |
 | `iiheat` | 0 | heat whenever a II is used up, and per II in a sacrificed seal |
@@ -170,6 +177,7 @@ After the report, each bot's `top` best nights by light (and with `low=1` its `t
 ## Conformance traces (`trace`)
 
     ./trace rules=r12 6 400 200 > ../test/conformance/traces-r12.json
+    ./trace rules=0.9a 6 400 200 > ../test/conformance/traces-0.9a.json
     node ../test/conformance/replay.mjs ../test/conformance/adapter.mjs ../test/conformance/traces-r12.json
 
 Positional: full nights (the state after every command), digest nights (`[cmd, legal count, digest]` per step), and how many of the digest nights the planning bot plays (the last ones). Full nights alternate: even seeds by the bot, odd ones random legal play, as are the other digest nights. Seeds are 1, 2, 3, … Format v8: the header has `version`, `rules`, `switches`; every night carries its `start` state (with the hidden table and every stone) and `d0`, its digest. `../test/conformance/traces.json` is v7 (V2 rules) and stays as it is.
@@ -185,6 +193,7 @@ The bots' search uses floats, so a different compiler or flags can change a bot'
 Differences under 4% at 250 nights are noise. `bot.h` holds the players' judgement (`WT`); if a rule's value looks odd, suspect that first. With every switch off, the report equals the V2 bench's (checked on 24 nights, 3 bots, against the `round-12` tag).
 
 ### Changelog
+- **0.4** ⬩ 2026-12-21 ⬩ `rules=0.9a` with new switches `duskess`, `norotempty`, `coronagold`, `freezeknown`; the three-Sleeper dusk draws in the game's order (same seed, same night as `Sim.newNight`; r12 nights per seed differ from 0.3); traces 0.9a; checks moved to `../test/conformance`, all in `npm run check`
 - **0.3** ⬩ 2026-12-19 ⬩ Rules sets (`rules=v2`, `rules=r12`) in the shared argument parsing; `trace` for any rules set, format v8 (start state in every night, `t`, walker count, digest v8); `rec=` / `top=` / `low=` replay files with the bots' reasons; this README as a CLI reference
 - **0.2** ⬩ 2026-12-16 ⬩ Runs on all cores: `pbench.py` with `bench out=` / `merge=`, reports unchanged; the standard what-if 183 s → 27 s; built with WinLibs gcc on Windows; binaries git-ignored ⬩ ([[🕂 Helwich bench parallel - plan|plan]])
 - **0.1** ⬩ 2026-12-15 ⬩ The bench behind the V2 Bot Report: rules engine, 7 bots, measuring, conformance traces ⬩ ([[🕂 Helwich V2 - Bot Report|Bot Report]])
