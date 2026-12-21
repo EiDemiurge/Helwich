@@ -23,7 +23,7 @@ static void doit(S*s,Act a,u32*R){switch(a.t){
  case 'k':pick(s,a.a);NOFF=0;if(PENDEND){PENDEND=0;end_turn(s,R);}break;
  case 'c':{int r=do_cycle(s,a.a,R,1);if(r>1&&P.boild){NOFF=boil(s,R,OFF);if(NOFF){FROMDIS=1;miss(s,OFF,NOFF);FROMDIS=0;PENDEND=1;}else end_turn(s,R);}else end_turn(s,R);break;}
  case 'b':do_burn(s,a.a,R);end_turn(s,R);break;case 'x':do_pass(s,R);end_turn(s,R);break;
- case 'f':{float tm[4][3];mul_truth(tm);float v;int b=best_seal(s,tm,&v,0);do_freeze(s,a.a,b,b<0?0:(int)floorf(v+1e-3f),R,1);}}}
+ case 'f':{float tm[4][3];mul_truth(tm);float v;int b=freeze_seal(s,tm,&v,0);do_freeze(s,a.a,b,b<0?0:(int)floorf(v+1e-3f),R,1);}}}
 // a random but purposeful player: prefers Freezes, seals and the heart enough to reach every rule
 static Act choose(const S*s,Act*a,int n,u32*Q){int w[64],t=0;for(int i=0;i<n;i++){int x=4;char c=a[i].t;if(c=='f')x=a[i].a==1?30:60;else if(c=='p')x=20;else if(c=='o')x=2;else if(c=='x')x=s->g==HEART?10:2;else if(c=='c'){x=3;if(match(s,&ST[s->front],a[i].a))x=40;}else if(c=='b')x=2;else if(c=='m'&&a[i].a==HEART&&s->H<=0)x=80;else if(c=='m')x=3;else if(c=='r'||c=='h')x=3;w[i]=x;t+=x;}int r=nx(Q)%t;for(int i=0;i<n;i++){r-=w[i];if(r<0)return a[i];}return a[0];}
 // nights played by a planning bot: they reach the big seals, kept stones and perfect Freezes

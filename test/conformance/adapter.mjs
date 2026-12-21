@@ -8,6 +8,7 @@ export { Sim };
 /** the bench switches of each rules set the game knows (engine.h RULES); a file of other switches is refused */
 export const sets = {
   r12: { walkers: 3, two: 1 },
+  '0.9a': { walkers: 3, two: 1, freezeknown: 1 },
 };
 const strip = (s) => { for (const w of s.walkers) delete w.at; return s; };
 /** v7: the spec's night, II off, four Sleepers, round 12 rules */

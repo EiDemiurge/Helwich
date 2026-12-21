@@ -89,8 +89,9 @@ const Sim = (() => {
       replay as they were played. The C bench has the same sets (bench/engine.h RULES). A state without one is round 12. */
   const RULES = {
     r12: {},
+    '0.9a': { freezeknown: 1 },
   };
-  const NEWEST = 'r12';
+  const NEWEST = '0.9a';
   const F = (s) => RULES[s.rules ?? 'r12'] ?? (() => { throw new Error('no rules set ' + s.rules); })();
   let EV = [];
   const ev = (t, o = {}) => EV.push({ t, ...o });
@@ -220,7 +221,14 @@ const Sim = (() => {
     if (perfect) refr += K.PERFECT;
     return { glow, refr, pairs, perfect, radiance: Math.floor((glow * refr * 3 ** mid * 2 ** high) / 2 ** mid) };
   }
+  /** the seal a Freeze takes. Round 12: the one that pays most by the hidden table. With `freezeknown` the choice uses
+      only what the player can know, the Freeze preview's order (freezeRange: best possible Radiance the Notes allow,
+      then the surer one, then the seal order), so preview and outcome always name the same seal; it pays by the table */
   function bestSeal(s, table = s.table) {
+    if (F(s).freezeknown && table === s.table) {
+      const r = freezeRange(s);
+      return r && { seal: r.best.seal, slots: r.best.slots, ...radiance(s, r.best, table) };
+    }
     let best = null;
     for (const c of zoneSeals(s, 4)) {
       const r = radiance(s, c, table);
@@ -690,8 +698,10 @@ const Sim = (() => {
         const r = radiance(s, cand, s.table);
         return { ...cand, lo, hi, unknown, heat: r.pairs };
       })
-      .sort((a, b) => b.hi - a.hi);
-    return out.length ? { best: out[0], lo: Math.max(...out.map((o) => o.lo)), hi: out[0].hi, n: out.length } : null;
+      .sort((a, b) => b.hi - a.hi || b.lo - a.lo);
+    if (!out.length) return null;
+    // a Freeze by the table takes the best of all, so it pays at least the best floor; by the Notes it takes out[0]
+    return { best: out[0], lo: F(s).freezeknown ? out[0].lo : Math.max(...out.map((o) => o.lo)), hi: out[0].hi, n: out.length };
   }
   /** both columns after the end of a turn, if you passed from here */
   function forecast(s0) {

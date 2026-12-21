@@ -39,7 +39,7 @@ typedef struct{
  X(gO,10) X(rO,1) X(gC,15) X(rC,2) X(gT,15) X(rT,2) X(gV,40) X(rV,6) X(gH,45) X(rH,5) X(gK,40) X(rK,2) \
  X(lead,2) X(pairglow,1) X(sac,1) X(cols3,1) X(spin,0) X(reroll,0) X(minpurge,3) X(keepreset,1) X(keepmul,0) \
  X(sleeprate,2) X(misscost,1) X(chain,3) X(cyclecost,1) X(hotmax,99) X(glowlose,0) X(decktype,0) X(sleepall,1) X(biteheart,1) X(bitemetal,0) X(tabmul,1) X(purgecost,1) X(deepmul,1) X(surge,0) X(boild,1) X(copper,3) X(boilturn,0) X(coldfree,0) X(forcekeep,0) X(openglow,0) X(openplay,1) X(slag,0) X(gleam,4) X(gleamb,8) X(hi,2) X(gstart,1) X(keepheat,0) \
- X(walkers,4) X(two,0) X(twospill,0) X(closedmin,1) X(sprinkle,0) X(safedis,0) X(openfree,0) X(push,0) X(iiref,0) X(iiglow,0) X(iiheat,0) X(burst,0) X(burnrev,0) X(nofxmatch,0) X(mixmetal,0) X(hold,0) X(duskess,0) X(norotempty,0) X(coronagold,0)
+ X(walkers,4) X(two,0) X(twospill,0) X(closedmin,1) X(sprinkle,0) X(safedis,0) X(openfree,0) X(push,0) X(iiref,0) X(iiglow,0) X(iiheat,0) X(burst,0) X(burnrev,0) X(nofxmatch,0) X(mixmetal,0) X(hold,0) X(duskess,0) X(norotempty,0) X(coronagold,0) X(freezeknown,0)
 #define X(n,d) int n;
 static struct{PARAMS}P;
 #undef X
@@ -59,6 +59,7 @@ static int P_set(const char*a){char k[64];const char*q=strchr(a,'=');if(!q||q-a>
 static const struct{const char*name,*sw,*what;}RULES[]={
  {"v2", "",                "the V2 bench as tuned: every switch off (default)"},
  {"r12","two=1 walkers=3", "the round 12 game: II on, three Sleepers, the Golem starts on the empty ring"},
+ {"0.9a","two=1 walkers=3 freezeknown=1", "Turn Seed 0.9a, the game's rules now"},
 };
 #define NRULES ((int)(sizeof RULES/sizeof*RULES))
 static const char*RULESET="v2";
@@ -86,7 +87,8 @@ typedef struct{i8 t,n;i8 s[6],c[6];i8 mk[3];float cw[3];}Tpl;
 static Tpl T[64];static int NT;
 static void tpl_add(int t,int n,const int*s,const int*c){Tpl*p=&T[NT++];memset(p,0,sizeof*p);p->t=t;p->n=n;for(int i=0;i<n;i++){p->s[i]=s[i];p->c[i]=c[i];p->mk[c[i]]|=1<<s[i];}}
 static float copw(int n,int kinds){return P.copper==0?n:P.copper==1?(n+1)/2:P.copper==2?kinds:n/2;}
-static void geo_init(void){memset(HI,-1,sizeof HI);for(int i=0;i<6;i++)HI[HC[i]]=i;NT=0;int c,i;
+static void rows_init(void);
+static void geo_init(void){rows_init();memset(HI,-1,sizeof HI);for(int i=0;i<6;i++)HI[HC[i]]=i;NT=0;int c,i;
  for(c=0;c<3;c++){int s[6]={0,1,2,3,4,5},k[6]={c,c,c,c,c,c};tpl_add(CORONA,6,s,k);}
  // canonical order: it also breaks ties (first listed wins)
  for(int a=0;a<3;a++)for(int b=0;b<3;b++)if(a!=b){int s[6]={0,1,2,3,4,5},k[6]={a,b,a,b,a,b};tpl_add(HEXALPHA,6,s,k);}
@@ -201,6 +203,28 @@ static int hmask(const S*s,int*b){b[0]=b[1]=b[2]=0;int n=0;for(int i=0;i<6;i++){
 static int best_seal(const S*s,float a[4][3],float*val,Val*v){int b[3];hmask(s,b);int bi=-1;float bv=-1;Val w;for(int i=0;i<NT;i++){const Tpl*t=&T[i];
   if((t->mk[0]&~b[0])|(t->mk[1]&~b[1])|(t->mk[2]&~b[2]))continue;float x=seal_val(s,t,a,0,1,&w);if(x>bv){bv=x;bi=i;if(v)*v=w;}}
  if(val)*val=bv;return bi;}
+// freezeknown=1: the Freeze takes the seal the player can know is best, the game's Freeze preview order
+// (src/sim/rules.js freezeRange): the highest Radiance any table the revealed pairs allow could give, then the highest
+// floor, then the template order. Radiances compare as the whole numbers the Freeze pays.
+static const i8 PAT[6][3]={{0,0,2},{0,1,1},{0,1,2},{1,1,2},{0,2,2},{2,2,1}};
+static i8 ROWS_[21][3];static int NROWS;
+static void rows_init(void){static const i8 pm[6][3]={{0,1,2},{0,2,1},{1,0,2},{1,2,0},{2,0,1},{2,1,0}};NROWS=0;
+ for(int p=0;p<6;p++)for(int q=0;q<6;q++){i8 a[3];for(int i=0;i<3;i++)a[i]=PAT[p][pm[q][i]];int d=0;for(int r=0;r<NROWS;r++)if(!memcmp(ROWS_[r],a,3))d=1;if(!d)memcpy(ROWS_[NROWS++],a,3);}}
+static void seal_range(const S*s,const Tpl*t,int*lo,int*hi){int cm[4]={0},m,j;i8 rw[4][21];int nr[4];
+ for(j=0;j<t->n;j++){m=s->m[HC[t->s[j]]];if(m>=0)cm[m]|=1<<t->c[j];}
+ for(m=0;m<4;m++){nr[m]=0;if(!cm[m]){rw[m][nr[m]++]=-1;continue;}
+  for(int r=0;r<NROWS;r++){int ok=1,d=0;for(int c=0;c<3;c++)if(REV[m][c]&&ROWS_[r][c]!=TAB[m][c])ok=0;if(!ok)continue;
+   for(int k=0;k<nr[m]&&!d;k++){int same=1;for(int c=0;c<3;c++)if(cm[m]>>c&1&&ROWS_[rw[m][k]][c]!=ROWS_[r][c])same=0;d=same;}if(!d)rw[m][nr[m]++]=r;}}
+ *lo=1<<30;*hi=0;float a[4][3];
+ for(int i0=0;i0<nr[0];i0++)for(int i1=0;i1<nr[1];i1++)for(int i2=0;i2<nr[2];i2++)for(int i3=0;i3<nr[3];i3++){int ix[4]={i0,i1,i2,i3};
+  for(m=0;m<4;m++)for(int c=0;c<3;c++){int v=rw[m][ix[m]]<0?TAB[m][c]:ROWS_[rw[m][ix[m]]][c];a[m][c]=P.tabmul?(v==2?P.hi:v):1;}
+  int x=(int)floorf(seal_val(s,t,a,0,1,0)+1e-3f);if(x<*lo)*lo=x;if(x>*hi)*hi=x;}}
+static int known_seal(const S*s){int b[3];hmask(s,b);int bi=-1,bh=-1,bl=-1;for(int i=0;i<NT;i++){const Tpl*t=&T[i];
+  if((t->mk[0]&~b[0])|(t->mk[1]&~b[1])|(t->mk[2]&~b[2]))continue;int lo,hi;seal_range(s,t,&lo,&hi);if(hi>bh||(hi==bh&&lo>bl)){bh=hi;bl=lo;bi=i;}}
+ return bi;}
+// the template a Freeze takes and (val, v) what it pays by the table a
+static int freeze_seal(const S*s,float a[4][3],float*val,Val*v){if(!P.freezeknown)return best_seal(s,a,val,v);int bi=known_seal(s);
+ if(bi>=0){Val w;float x=seal_val(s,&T[bi],a,0,1,&w);if(val)*val=x;if(v)*v=w;}else if(val)*val=-1;return bi;}
 static int can_freeze(const S*s){return s->H<=0&&(!P.atheart||s->g==HEART);}
 // choice 0 sacrifice 1 keep 2 empty ; bi template
 static void do_freeze(S*s,int choice,int bi,int light,u32*R,int real){
@@ -221,7 +245,6 @@ static void do_freeze(S*s,int choice,int bi,int light,u32*R,int real){
  if(s->turn>=P.dawn){s->over=3;return;}
  s->turn++;}
 // ---------- night setup ----------
-static const i8 PAT[6][3]={{0,0,2},{0,1,1},{0,1,2},{1,1,2},{0,2,2},{2,2,1}};
 // three essences of random colours on empty outer hexes (duskess=N: exactly N, while there is room)
 static void dusk_ess(S*s,u32*R){for(int k=0;k<P.duskess;k++){i8 f[24];int n=0;for(int c=0;c<24;c++)if(HI[c]<0&&s->e[c]<0&&s->m[c]<0)f[n++]=c;if(!n)return;int c=f[ri(R,n)];s->e[c]=ri(R,3);s->t[c]=0;}}
 static void table_new(u32*R){for(int i=0;i<4;i++){const i8*p=PAT[ri(R,6)];i8 a[3]={p[0],p[1],p[2]};shuf(R,a,3);for(int j=0;j<3;j++)TAB[i][j]=a[j];}}

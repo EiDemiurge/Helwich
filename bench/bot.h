@@ -87,7 +87,7 @@ static int golem_step(const Node*p,Node*out,int purge){int n=0,d;Node q;const S*
 static int prefixes(const Node*p,Node*pre,int K,int purge){int n=1,lo=0,hi=1;pre[0]=*p;pre[0].v=pot(&p->s);
  for(int l=0;l<5;l++){int b=hi;n=hi;for(int i=lo;i<hi;i++)n+=golem_step(&pre[i],pre+n,purge);int k=trim(pre+b,n-b,K);lo=b;hi=b+k;if(!k)break;}
  return trim(pre,hi,K*3);}
-static float freeze_value(const S*s,int*ch,int*bi,int*lt){float v;Val w;int b=best_seal(s,bel,&v,&w);*bi=b;*ch=2;*lt=0;int TL=P.dawn-s->turn;
+static float freeze_value(const S*s,int*ch,int*bi,int*lt){float v;Val w;int b=freeze_seal(s,bel,&v,&w);*bi=b;*ch=2;*lt=0;int TL=P.dawn-s->turn;
  if(b<0){return s->light+future(s->resets-1,TL);}
  S z=*s;z.glow=0;float gv=v;if(ST_->glow!=1)gv=seal_val(s,&T[b],bel,0,ST_->glow,0);
  float sv=s->light+ST_->seal*gv+future(s->resets-1,TL)+VBAR*.02f*w.pairs;

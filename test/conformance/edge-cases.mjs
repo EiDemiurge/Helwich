@@ -1,12 +1,43 @@
-import { readFileSync } from 'node:fs'; import * as A from './adapter.mjs'; const { Sim } = A;
-const T = JSON.parse(readFileSync(new URL('./traces.json', import.meta.url),'utf8')); let n=0,two=0,leak=0,one=0,of=0,fr=0,bonus=0,warmUp=0,clTurns=0;
-let miss=0,missNoLoss=0,rst=0,emptyRot=0,rot=0;
-for (const t of T.digest) { let s=A.newNight(t.seed); for (const [cmd] of t.steps) {
-  if (cmd.type==='freeze'&&cmd.choice!=='empty') { n++; const c=Sim.zoneSeals(s,4).map(k=>k), R=Sim.freezeRange(s), b=Sim.bestSeal(s); if (R.n>1){ // can another seal be best?
-      const lo=R.lo; const alive=Sim.zoneSeals(s,4).length; const rows=[...'']; }
-    if (R.best.seal+R.best.slots!==b.seal+b.slots) leak++; }
-  if (cmd.type==='rotate'&&s.zone<4){rot++; if([0,1,2,3,4,5].every(i=>s.e[s.zone*6+i]<0&&s.m[s.zone*6+i]<0))emptyRot++;}
-  if (s.phase==='pick'){of++; if(s.offers.length===1)one++;}
-  if (s.phase==='play'&&['cycle','burn','pass'].includes(cmd.type)&&!s.open){clTurns++; if(s.machine>=s.warmth)warmUp++;}
-  const r=A.applyCommand(s,cmd); for(const e of r.events) if(e.t==='MISSED'){miss++;} s=r.state; } }
-console.log({freezes:n,previewNamesAnotherSealThanFrozen:leak,offers:of,single:one,misses:miss,rot,emptyRot,closedTurns:clTurns,closedWithMachineAsHot:warmUp});
+// @ts-check
+/* Edge cases over recorded nights. The check: the Freeze preview (Sim.freezeRange) names the seal the Freeze then takes
+   (its FROZE event), at every Freeze with a seal, under the newest rules: on the 0.9a traces as played, and on the 806
+   spec v7 nights with each Freeze state put under 0.9a. Round 12 chose by the hidden table; its count is shown, not checked.
+   Also counted, for the record: single offers, misses, rotations of an empty ring.
+   node edge-cases.mjs */
+import { readFileSync, existsSync } from 'node:fs';
+import * as A from './adapter.mjs';
+const { Sim } = A;
+const here = (f) => new URL(f, import.meta.url);
+const NEW = Sim.NEWEST;
+const took = (s, cmd) => Sim.apply(s, cmd).events.find((e) => e.t === 'FROZE');
+const same = (p, e) => p.seal === e.seal && String(p.slots) === String(e.slots);
+const c = { freezes: 0, mismatchNew: 0, mismatchR12: 0, offers: 0, single: 0, misses: 0, rot: 0, emptyRot: 0 };
+function look(s, cmd) {
+  if (cmd.type === 'freeze' && cmd.choice !== 'empty') {
+    c.freezes++;
+    if (s.rules !== NEW) { if (!same(Sim.freezeRange(s).best, took(s, cmd))) c.mismatchR12++; s = { ...Sim.clone(s), rules: NEW }; }
+    if (!same(Sim.freezeRange(s).best, took(s, cmd))) c.mismatchNew++;
+  }
+  if (cmd.type === 'rotate' && s.zone < 4) { c.rot++; if (Sim.SIX.every((i) => s.e[s.zone * 6 + i] < 0 && s.m[s.zone * 6 + i] < 0)) c.emptyRot++; }
+  if (s.phase === 'pick') { c.offers++; if (s.offers.length === 1) c.single++; }
+}
+function walk(T) {
+  const V8 = T.version >= 8;
+  for (const t of [...T.full, ...T.digest]) {
+    let s = V8 ? A.fromStart(t.start, T.rules) : A.newNight(t.seed);
+    for (const x of t.steps) {
+      const cmd = x.cmd ?? x[0];
+      look(s, cmd);
+      const r = A.applyCommand(s, cmd);
+      c.misses += r.events.filter((e) => e.t === 'MISSED').length;
+      s = r.state;
+    }
+  }
+}
+walk(JSON.parse(readFileSync(here('traces.json'), 'utf8')));
+const f09 = here(`traces-${NEW}.json`);
+if (existsSync(f09)) walk(JSON.parse(readFileSync(f09, 'utf8')));
+const ok = c.mismatchNew === 0;
+console.log(`edge-cases: ${ok ? 'ok' : 'FAIL'}, ${c.freezes} Freezes, preview = outcome ${c.freezes - c.mismatchNew}/${c.freezes} under ${NEW} (round 12 rule on v7 nights: ${c.mismatchR12} differ); ` +
+  `offers ${c.offers} (${c.single} single), misses ${c.misses}, rotations ${c.rot} (${c.emptyRot} of an empty ring)`);
+process.exit(ok ? 0 : 1);

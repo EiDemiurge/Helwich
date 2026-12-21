@@ -60,7 +60,7 @@ static double night(u32 seed,const Style*y,Stat*z,int oracle){
        if(REC){why_offers(f,n,ch);if(n>1){why(",\"values\":[");for(int j=0;j<NOFFV;j++)why("%s%.0f",j?",":"",OFFV[j]);why("]");}}}}}}
    else if(c.c==C_BURN){z->bf[ST[s.front].sh==CHAIN||ST[s.front].sh==CORONA?1:ST[s.front].sh==OPP||ST[s.front].sh==TRIVIUM?0:2]++;if(P.burnrev){const Stone*q=&ST[s.front];for(int j=0;j<q->n;j++)if(q->m[j]>=0&&q->c[j]>=0)REV[q->m[j]][q->c[j]]=1;}do_burn(&s,c.a,&R);z->burn++;play=3;pend=(Act){'b',c.a,0};}
    else if(c.c==C_PASS){do_pass(&s,&R);z->pass++;play=4;pend=(Act){'x',0,0};}
-   else if(c.c==C_FREEZE){float tm[4][3];mul_truth(tm);float v;Val w;int b=best_seal(&s,tm,&v,&w);play=5;
+   else if(c.c==C_FREEZE){float tm[4][3];mul_truth(tm);float v;Val w;int b=freeze_seal(&s,tm,&v,&w);play=5;
      if(b<0){z->empty++;do_freeze(&s,2,-1,0,&R,1);if(VERB)printf("   EMPTY FREEZE\n");rec_step((Act){'f',2,0},&s,R);}
      else{int lt=(int)floorf(v+1e-3f);if(VERB)printf("   => %s glow %d refr %d pairs %d full %d = %d\n",SN[w.t],w.glow,w.refr,w.pairs,w.full,lt);
       if(c.a==1)z->keep++;else{if(cyc<3){z->rad[cyc]+=lt;z->rn[cyc]++;z->oc[cyc]+=s.everopen;z->fl[cyc]+=t0-cst+1;}z->seal[w.t]++;z->glow+=s.glow;z->full+=w.full;z->clean+=w.clean;z->pairs+=w.pairs;z->deepsum+=s.H<0?-s.H:0;z->refr+=w.refr;z->gl+=w.glow;if(s.everopen)z->big++;}
