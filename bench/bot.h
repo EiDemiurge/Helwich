@@ -78,10 +78,10 @@ static int golem_step(const Node*p,Node*out,int purge){int n=0,d;Node q;const S*
  if(can_act(s,1)){
   for(int z=0;z<5;z++)if(adj(s->g,z)&&(P.atheart||z!=HEART||P.nav)){q.s=*s;pay_act(&q.s,1);q.s.g=z;PUT(C_MOVE,z)}
   if(s->g!=HEART)for(d=-1;d<2;d+=2){q.s=*s;if(rot_ring(&q.s,s->g,d)){pay_act(&q.s,1);PUT(C_ROT,d)}}
-  if(!P.noheartrot&&(s->g==HEART||!P.atheart)&&!s->open)for(d=-1;d<2;d+=2){q.s=*s;rot_heart(&q.s,d);pay_act(&q.s,1);PUT(C_HROT,d)}
+  if(!P.noheartrot&&(s->g==HEART||!P.atheart)&&!s->open&&can_rot_heart(s))for(d=-1;d<2;d+=2){q.s=*s;rot_heart(&q.s,d);pay_act(&q.s,1);PUT(C_HROT,d)}
   if(!P.noopen&&!s->open&&(s->g==HEART||!P.atheart)){q.s=*s;q.s.open=q.s.everopen=1;pay_act(&q.s,1);PUT(C_OPEN,0)}
  }
- if(s->open&&(s->g==HEART||!P.atheart))for(d=-1;d<2;d+=2){q.s=*s;rot_heart(&q.s,d);PUT(C_HROT,d)}
+ if(s->open&&(s->g==HEART||!P.atheart)&&can_rot_heart(s))for(d=-1;d<2;d+=2){q.s=*s;rot_heart(&q.s,d);PUT(C_HROT,d)}
  if(purge&&can_act(s,P.purgecost)){Pur o[8];int k=purges(s,o);for(int i=0;i<k;i++){q.s=*s;do_purge(&q.s,o[i],&BR);samp_boil(&q.s);PUT(C_PURGE,i)}}
  return n;}
 static int prefixes(const Node*p,Node*pre,int K,int purge){int n=1,lo=0,hi=1;pre[0]=*p;pre[0].v=pot(&p->s);

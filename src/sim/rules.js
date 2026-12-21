@@ -89,7 +89,11 @@ const Sim = (() => {
       replay as they were played. The C bench has the same sets (bench/engine.h RULES). A state without one is round 12. */
   const RULES = {
     r12: {},
-    '0.9a': { freezeknown: 1 },
+    // Turn Seed 0.9a: safedis a Dissolve never misses (only a Purge's Boil can) · duskess three essences at dusk ·
+    // norotempty no rotation that moves nothing · openfree the open heart lets a ring carry its heart metals ·
+    // coronagold a burned Corona gilds two of its metals · push a Pass swaps the front stone with one of the next two ·
+    // freezeknown the Freeze takes the preview's seal
+    '0.9a': { safedis: 1, duskess: 3, norotempty: 1, openfree: 1, coronagold: 1, push: 1, freezeknown: 1 },
   };
   const NEWEST = '0.9a';
   const F = (s) => RULES[s.rules ?? 'r12'] ?? (() => { throw new Error('no rules set ' + s.rules); })();
@@ -141,9 +145,32 @@ const Sim = (() => {
     if (s.acts >= K.FREE) heat(s, -1, 'action');
     s.acts += 1;
   }
+  /** what a ring's rotation carries: essences (II marks with them) on all six hexes, metals off the heart hexes, and
+      with an open heart under openfree the metals on its heart hexes too */
+  const carries = (s, ring) => {
+    const free = s.open && F(s).openfree;
+    return SIX.some((i) => s.e[ring * 6 + i] >= 0 || (s.m[ring * 6 + i] >= 0 && (free || !isHeart(ring * 6 + i))));
+  };
+  /** the heart's rotation carries its essences, and its metals while open */
+  const heartCarries = (s) => HEART.some((c) => s.e[c] >= 0 || (s.open && s.m[c] >= 0));
+  /** null when the rotation is not allowed: a metal would land on a heart hex holding one (closed heart, or no
+      openfree) */
   function ringTurn(s, ring, dir) {
     const c = SIX.map((i) => ring * 6 + i),
       to = (i) => (i + dir + 6) % 6;
+    if (s.open && F(s).openfree) {
+      const e = c.map((x) => s.e[x]),
+        m = c.map((x) => s.m[x]),
+        q = c.map((x) => s.t?.[x]),
+        locked = [];
+      c.forEach((x, i) => {
+        s.e[c[to(i)]] = e[i];
+        if (s.t) s.t[c[to(i)]] = q[i];
+        s.m[c[to(i)]] = m[i];
+        if (m[i] >= 0 && !isHeart(x) && isHeart(c[to(i)])) locked.push(c[to(i)]);
+      });
+      return locked;
+    }
     for (const i of SIX) if (s.m[c[i]] >= 0 && !isHeart(c[i]) && isHeart(c[to(i)]) && s.m[c[to(i)]] >= 0) return null;
     const e = c.map((x) => s.e[x]),
       m = c.map((x) => s.m[x]),
@@ -268,12 +295,23 @@ const Sim = (() => {
       mets: cells.every((c, j) => s.m[c] >= 0 && s.m[c] === stone.metals[j]),
     };
   }
-  const fxOf = (stone, burn) => ({
-    kind: FAMILY[stone.seal],
-    amount: K.FX[FAMILY[stone.seal]][burn] * (SHAPE[stone.seal].length === 6 ? 2 : 1),
-  });
-  function fx(s, stone, burn) {
-    const { kind, amount } = fxOf(stone, burn);
+  /** a stone's power when Dissolved (burn 0) or Burned (1). Give the state for its rules: under coronagold a burned
+      Corona's power is 'gold' (two of the metals it lays turn to Gold) */
+  const fxOf = (stone, burn, s) =>
+    burn && stone.seal === 'corona' && s && F(s).coronagold
+      ? { kind: 'gold', amount: 2 }
+      : { kind: FAMILY[stone.seal], amount: K.FX[FAMILY[stone.seal]][burn] * (SHAPE[stone.seal].length === 6 ? 2 : 1) };
+  /** fires the power; returns how much it really did (a Vein drops only on free hexes, the Gold only on metals that
+      aren't Gold yet). dry (previews): a Vein, being random, is only counted; the rest is certain and is applied */
+  function fx(s, stone, burn, dry, cells) {
+    const { kind, amount } = fxOf(stone, burn, s);
+    if (kind === 'gold') {
+      const gilt = cells.filter((c, j) => stone.metals[j] >= 0 && stone.metals[j] !== 3).slice(0, amount);
+      for (const c of gilt) s.m[c] = 3;
+      if (!dry && gilt.length) ev('GILDED', { cells: gilt });
+      return gilt.length;
+    }
+    if (dry && kind === 'vein') return Math.min(amount, SIX.filter((i) => s.m[cellAt(s.zone, i)] < 0).length);
     if (kind === 'kindle') heat(s, amount, 'kindle');
     else if (kind === 'gleam') glowUp(s, amount, 'gleam');
     else {
@@ -287,7 +325,9 @@ const Sim = (() => {
         drops.push({ cell: c, metal: s.m[c] });
       }
       if (drops.length) ev('VEINED', { drops });
+      return drops.length;
     }
+    return amount;
   }
   /** first place a stone matches, the golem's ring first */
   function fitAt(s, stone) {
@@ -309,7 +349,7 @@ const Sim = (() => {
     s.front = null;
     s.offers = pile.slice().reverse().slice(0, n);
     ev('BOILED', { offers: s.offers.slice(), boils: s.boils });
-    if (!s.offers.some((id) => fitAt(s, s.stones[id]))) {
+    if (!(endsTurn && F(s).safedis) && !s.offers.some((id) => fitAt(s, s.stones[id]))) {
       const a = s.glow;
       s.glow = Math.floor(a / 2);
       ev('MISSED', { from: a, to: s.glow });
@@ -455,14 +495,18 @@ const Sim = (() => {
         return cmd.dir !== 1 && cmd.dir !== -1
           ? 'no such way'
           : heart
-            ? act || s.open
-              ? null
-              : 'no heat left'
+            ? !(act || s.open)
+              ? 'no heat left'
+              : F(s).norotempty && !heartCarries(s)
+                ? 'nothing to turn'
+                : null
             : !act
               ? 'no heat left'
-              : ringTurn(clone(s), s.zone, cmd.dir)
-                ? null
-                : 'metal in the way!';
+              : F(s).norotempty && !carries(s, s.zone)
+                ? 'nothing to turn'
+                : ringTurn(clone(s), s.zone, cmd.dir)
+                  ? null
+                  : 'metal in the way!';
       case 'open':
         return !heart ? 'only at the heart' : s.open ? 'already open' : act ? null : 'no heat left';
       case 'purge': {
@@ -589,9 +633,9 @@ const Sim = (() => {
           p.fx = fxOf(stone, 0);
           work(s, m.cells.length * ((m.cols ? 1 : 0) + (m.mets ? 1 : 0)), K.DISSOLVE, hot, 'dissolve');
           if (dry) {
-            p.miss = odds(s);
-            if (p.fx.kind !== 'vein') fx(s, stone, 0);
-          } else fx(s, stone, 0);
+            if (!F(s).safedis) p.miss = odds(s);
+            p.fx.amount = fx(s, stone, 0, true);
+          } else fx(s, stone, 0, false, m.cells);
         }
         stone.cycled += 1;
         if (dry) break;
@@ -605,22 +649,40 @@ const Sim = (() => {
       case 'burn': {
         if (s.machine > 0) heat(s, -1, 'play');
         p.cells = SHAPE[stone.seal].map((j) => cellAt(s.zone, (j + cmd.rot) % 6));
-        p.fx = fxOf(stone, 1);
+        p.fx = fxOf(stone, 1, s);
         ev('BURNED', { id: stone.id, laid: p.cells.map((c, j) => ({ cell: c, metal: stone.metals[j] })) });
         p.cells.forEach((c, j) => {
           if (stone.metals[j] >= 0) s.m[c] = stone.metals[j];
         });
         if (dry) {
-          if (p.fx.kind !== 'vein') fx(s, stone, 1);
+          p.fx.amount = fx(s, stone, 1, true, p.cells);
           break;
         }
-        fx(s, stone, 1);
+        fx(s, stone, 1, false, p.cells);
         s.front = null;
         endTurn(s);
         break;
       }
       case 'pass':
         if (dry) break;
+        if (F(s).push) {
+          // Push: the front stone swaps places with one of the next two, at random; with none left, the discard is stirred in first
+          if (!s.draw.length && s.discard.length) {
+            s.draw = shuffle(s, s.discard);
+            s.discard = [];
+            ev('RESHUFFLED');
+          }
+          const k = Math.min(1 + int(s, 2), s.draw.length),
+            id = s.front;
+          if (k) {
+            const j = s.draw.length - k;
+            s.front = s.draw[j];
+            s.draw[j] = id;
+          }
+          ev('PUSHED', { id, back: k, front: s.front });
+          endTurn(s);
+          break;
+        }
         ev('PASSED', { id: s.front });
         s.discard.push(s.front);
         s.front = null;
@@ -799,6 +861,13 @@ const Sim = (() => {
       w.at = w.ring * 6 + WALK[w.ring][w.ptr];
       s.e[w.at] = w.col;
       w.ptr = (w.ptr + w.dir + l) % l;
+    }
+    for (let k = 0; k < (f.duskess ?? 0); k++) {
+      const free = [];
+      for (let c = 0; c < 24; c++) if (!isHeart(c) && s.e[c] < 0 && s.m[c] < 0) free.push(c);
+      if (!free.length) break;
+      const c = free[int(s, free.length)];
+      s.e[c] = int(s, 3);
     }
     s.front = s.draw.pop();
     return s;

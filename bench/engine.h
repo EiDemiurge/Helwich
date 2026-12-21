@@ -59,7 +59,8 @@ static int P_set(const char*a){char k[64];const char*q=strchr(a,'=');if(!q||q-a>
 static const struct{const char*name,*sw,*what;}RULES[]={
  {"v2", "",                "the V2 bench as tuned: every switch off (default)"},
  {"r12","two=1 walkers=3", "the round 12 game: II on, three Sleepers, the Golem starts on the empty ring"},
- {"0.9a","two=1 walkers=3 freezeknown=1", "Turn Seed 0.9a, the game's rules now"},
+ {"0.9a","two=1 walkers=3 safedis=1 duskess=3 norotempty=1 openfree=1 coronagold=1 push=1 freezeknown=1",
+         "Turn Seed 0.9a, the game's rules now: r12 plus safe Dissolve, three dusk essences, no empty rotation, open-heart metals ride, Corona Gold, Push, the Freeze by the Notes"},
 };
 #define NRULES ((int)(sizeof RULES/sizeof*RULES))
 static const char*RULESET="v2";
@@ -101,7 +102,14 @@ static void geo_init(void){rows_init();memset(HI,-1,sizeof HI);for(int i=0;i<6;i
 static inline void heat(S*s,int d){int m=s->M+d;s->M=m>P.cap?P.cap:m<P.floorM?P.floorM:m;}
 static inline void work(S*s,int n,int per,int washot){if(washot)s->glow+=n*(P.glowper+(s->boils<P.chain?s->boils:P.chain));heat(s,n*per);}
 // ---------- rotations ----------
+// norotempty=1: no rotation that carries nothing. A ring carries its essences (II marks with them) on all six hexes and
+// its metals off the heart hexes; with openfree at the open heart its heart-hex metals too. The heart carries its
+// essences, and its metals while open.
+static int ring_carries(const S*s,int r){int fr=P.openfree&&s->open;for(int i=0;i<6;i++){int c=r*6+i;if(s->e[c]>=0||(s->m[c]>=0&&(fr||HI[c]<0)))return 1;}return 0;}
+static int heart_carries(const S*s){for(int i=0;i<6;i++)if(s->e[HC[i]]>=0||(s->open&&s->m[HC[i]]>=0))return 1;return 0;}
+static inline int can_rot_heart(const S*s){return !P.norotempty||heart_carries(s);}
 static int rot_ring(S*s,int r,int d){i8*e=s->e+r*6,*m=s->m+r*6,*t=s->t+r*6,ne[6],nm[6],nt[6];int i;
+ if(P.norotempty&&!ring_carries(s,r))return 0;
  int fr=P.openfree&&s->open;if(!fr)for(i=0;i<6;i++)if(m[i]>=0&&HI[r*6+i]<0){int j=(i+d+6)%6;if(HI[r*6+j]>=0&&m[j]>=0)return 0;}
  for(i=0;i<6;i++){ne[(i+d+6)%6]=e[i];nt[(i+d+6)%6]=t[i];nm[i]=-1;}
  if(fr)for(i=0;i<6;i++)nm[(i+d+6)%6]=m[i];else{for(i=0;i<6;i++)if(HI[r*6+i]>=0&&m[i]>=0)nm[i]=m[i];
@@ -166,9 +174,11 @@ static int do_cycle(S*s,int k,u32*R,int real){const Stone*q=&ST[s->front];int mt
   work(s,n,P.dheat,hot);if(P.slag)vein(s,P.slag,R);if(!P.nofxmatch)fx(s,q,0,R);r=1+mt;}
  if(real)ST[s->front].cyc++;
  s->disc[s->nc++]=s->front;s->front=-1;return r;}
+// coronagold=1: a burned Corona's power turns the first two non-Gold metals it lays (stone order) into Gold, no Vein
 static void do_burn(S*s,int k,u32*R){const Stone*q=&ST[s->front];paystone(s);
  for(int j=0;j<q->n;j++)if(q->m[j]>=0){int c=cl_(s->g,(SHS[q->sh][j]+k)%6);if(HI[c]>=0&&s->m[c]>=0&&!P.burnreplace)continue;s->m[c]=q->m[j];}
- fx(s,q,1,R);s->front=-1;s->bst=P.burst;}
+ if(q->sh==CORONA&&P.coronagold){int g=0;for(int j=0;j<q->n&&g<2;j++)if(q->m[j]>=0&&q->m[j]!=GOLD){s->m[cl_(s->g,(SHS[q->sh][j]+k)%6)]=GOLD;g++;}}
+ else fx(s,q,1,R);s->front=-1;s->bst=P.burst;}
 static void do_pass(S*s,u32*R){if(P.push){if(!s->nd&&s->nc){for(int i=0;i<s->nc;i++)s->draw[i]=s->disc[i];s->nd=s->nc;s->nc=0;shuf(R,s->draw,s->nd);}
   int k=P.push==2?1:1+ri(R,2);if(k>s->nd)k=s->nd;if(k){int p=s->nd-k;i8 x=s->draw[p];s->draw[p]=s->front;s->front=x;}return;}
  s->disc[s->nc++]=s->front;s->front=-1;}

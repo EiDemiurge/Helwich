@@ -8,9 +8,9 @@ static int legal(const S*s,Act*a){int n=0;if(s->over)return 0;if(NOFF){for(int i
  int act=can_act(s,1);
  if(act){for(int z=0;z<5;z++)if(adj(s->g,z))a[n++]=(Act){'m',z,0};
   if(s->g!=HEART)for(int d=-1;d<2;d+=2){S t=*s;if(rot_ring(&t,s->g,d))a[n++]=(Act){'r',d,0};}
-  if(s->g==HEART&&!s->open){a[n++]=(Act){'h',-1,0};a[n++]=(Act){'h',1,0};a[n++]=(Act){'o',0,0};}
+  if(s->g==HEART&&!s->open){if(can_rot_heart(s)){a[n++]=(Act){'h',-1,0};a[n++]=(Act){'h',1,0};}a[n++]=(Act){'o',0,0};}
   if(s->g!=HEART){Pur o[8];int k=purges(s,o);for(int i=0;i<k;i++)a[n++]=(Act){'p',o[i].mask,o[i].pay};}}
- if(s->g==HEART&&s->open){a[n++]=(Act){'h',-1,0};a[n++]=(Act){'h',1,0};}
+ if(s->g==HEART&&s->open&&can_rot_heart(s)){a[n++]=(Act){'h',-1,0};a[n++]=(Act){'h',1,0};}
  if(can_play(s)){for(int k=0;k<6;k++)a[n++]=(Act){'c',k,0};if(dsize(s)>P.deckfloor)for(int k=0;k<6;k++)a[n++]=(Act){'b',k,0};}
  a[n++]=(Act){'x',0,0};
  if(can_freeze(s)){float tm[4][3];mul_truth(tm);int b=best_seal(s,tm,0,0);if(b<0)a[n++]=(Act){'f',2,0};else{a[n++]=(Act){'f',0,0};if(dsize(s)<P.deckcap)a[n++]=(Act){'f',1,0};}}
