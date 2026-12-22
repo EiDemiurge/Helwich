@@ -41,7 +41,7 @@ Open `dist/helwich.html` with a double-click; it needs no network.
 | `art-src/` | the generators of the art and the old films (see its README) |
 | `films/`, `fonts/` | the four old films; the page's fonts (OFL) |
 | `tokens.json` | colours, places, sizes |
-| `tools/` | `build.mjs`, `serve.mjs`, `check.mjs`; `levels.mjs` makes the levels: it searches random boards for ones that can be won, need the chapter's new command, and are won by a simulated beginner about as often as they should be (`node tools/levels.mjs burn` redoes a chapter) |
+| `tools/` | `build.mjs`, `serve.mjs`, `check.mjs`; `levels.mjs` makes the levels: it searches random boards for ones that can be won, need the chapter's new command, can be planned from the stones on screen (`src/campaign/fair.mjs`), and are won by a simulated beginner about as often as they should be (`node tools/levels.mjs burn` redoes a chapter) |
 | `test/` | the checks above; `test/conformance/`: recorded nights and the checks that replay them (see its README) |
 | `bench/` | the rules in C and the bots that measure them (see its README) |
 

@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Sim } from '../src/sim/load.mjs';
 import { CHAPTERS, learntBy, loadLevels } from '../src/campaign/load.mjs';
+import { sure, unseen } from '../src/campaign/fair.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'src/campaign/levels.js'), SOL = path.join(ROOT, 'test/campaign/solutions.json');
@@ -94,8 +95,9 @@ const SPEC = {
   ],
   night: [{ night: 500 }, { night: 1000 }, { night: 1500 }],
 };
-/* a chapter whose own word can be taken away again: the level must then be out of reach */
-const NEEDS = { move: 'move', rotate: 'rotate', push: 'pass', freeze: 'freeze', burn: 'burn', match: 'match', purge: 'purge', glow: 'glow', open: 'open', keep: 'keep' };
+/* a chapter whose own word can be taken away again: the level must then be out of reach. Not Push: it brings up either of
+   two stones, and where both win, waiting for them may win too. There a Push first must win for sure, and help a beginner */
+const NEEDS = { move: 'move', rotate: 'rotate', freeze: 'freeze', burn: 'burn', match: 'match', purge: 'purge', glow: 'glow', open: 'open', keep: 'keep' };
 
 /* ---------- chance ---------- */
 let word = 1;
@@ -212,11 +214,19 @@ function make(ch, li) {
     if (spec.goal && !beginner(s, lo < 0.04 ? 40 : 15)) continue; // cheap to ask, and most boards fail here
     let r = search(s, W);
     if (!r.found) continue;
+    if (id === 'push') {
+      const t = Sim.apply(s, { type: 'pass' }).state, q = search(t, W);
+      if (!q.found) continue;
+      r = { ...q, path: [{ type: 'pass' }, ...q.path] };
+    }
     if (!spec.goal) { s.bar = Math.floor((r.light * spec.bar) / 10) * 10; if (s.bar < spec.least) continue; }
-    const path = shorten(s, r.path);
+    const path = id === 'push' ? r.path : shorten(s, r.path);
     if (path.length < spec.len[0] || path.length > spec.len[1]) continue;
     if (id === 'flames' && !path.some((c, i) => i && ['move', 'rotate'].includes(c.type) && ['move', 'rotate'].includes(path[i - 1].type))) continue;
-    if (id === 'push' && li === 0 && path[0].type !== 'pass') continue;
+    // a puzzle shows all it needs; from Match on the Fluid boils, and new stones are the game. No win hangs on a Push's luck
+    if (!has(s, 'match') && unseen(s, path).length) continue;
+    const find = (t) => { if (t.phase === 'over') return null; const q = search(t, W); return q.found && (t.goal || q.light >= t.bar) ? shorten(t, q.path) : null; };
+    if (!sure(s, path, find)) continue;
     let proof = '';
     if (need) {
       const bare = { ...s, only: s.only.filter((x) => x !== need), bar: s.goal ? s.bar : Infinity }, q = search(bare, W * 2);
@@ -225,6 +235,7 @@ function make(ch, li) {
     }
     const ease = beginner(s, 100);
     if (ease < lo || ease > hi) continue;
+    if (id === 'push' && beginner({ ...s, only: s.only.filter((x) => x !== 'pass') }, 100) > ease / 2) continue;
     return { s, path, best: r.light, ease, tries, proof };
   }
 }

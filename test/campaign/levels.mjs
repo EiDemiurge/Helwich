@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Sim } from '../../src/sim/load.mjs';
+import { sure, unseen } from '../../src/campaign/fair.mjs';
 import { CHAPTERS, learntBy, loadLevels } from '../../src/campaign/load.mjs';
 
 const LEVELS = loadLevels(), SOL = JSON.parse(readFileSync(new URL('./solutions.json', import.meta.url), 'utf8'));
@@ -31,6 +32,29 @@ LEVELS.forEach((l, i) => {
   });
   if (!s.goal) assert.equal(light.now, 3, `${name}: a full bar is announced as ${light.now} thirds`);
   assert.ok(Sim.won(s), `${name}: its line does not win`);
+});
+// a win can be planned: before the Fluid boils (Match) every stone it plays is on screen at the start, and none hangs on
+// which stone a Push happens to bring up
+const worth = (s) => Math.max(0, ...Sim.zoneSeals(s, 4).map((c) => c.slots.length + (s.goal ? 0 : Sim.radiance(s, c, s.table).radiance))) + s.light - (s.goal ? 0 : 3 * Math.max(0, s.warmth)) + s.machine * 0.1 + (s.zone === 4 ? 1 : 0);
+/** a winning line from s, or null: a beam of 400 is enough for these */
+const line = (s) => {
+  let layer = [{ s, p: [] }];
+  for (let d = 0; d < 14 && layer.length; d++) {
+    const next = new Map();
+    for (const n of layer) for (const c of Sim.legal(n.s)) {
+      const t = Sim.apply(n.s, c).state, p = [...n.p, c];
+      if (Sim.won(t)) return p;
+      if (t.phase !== 'over') next.set(JSON.stringify(t), { s: t, p, v: worth(t) });
+    }
+    layer = [...next.values()].sort((a, b) => b.v - a.v).slice(0, 400);
+  }
+  return null;
+};
+LEVELS.forEach((l, i) => {
+  if (l.chapter === 'night') return;
+  const s = Sim.make({ ...Sim.clone(l.state), only: learntBy(order[i]) }), name = `${l.chapter}, level ${i + 1}`;
+  if (!Sim.learnt(s, 'match')) assert.deepEqual(unseen(s, SOL[i].path), [], `${name}: needs a stone that is not on screen`);
+  assert.ok(sure(s, SOL[i].path, line), `${name}: hangs on the luck of a Push`);
 });
 // what the goals promise (campaign.js): a Seal counts in any colours and any way round, Heat counts once it is reached
 const PLACE = { chain: [0, 1, 2], triad: [0, 2, 4], corona: [0, 1, 2, 3, 4, 5], hexalpha: [0, 1, 2, 3, 4, 5] };
