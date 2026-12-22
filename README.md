@@ -7,6 +7,8 @@ A hex puzzle about an alchemist's night, played in the browser: five hexagon rin
 
 Online: https://eidemiurge.github.io/Helwich/ (built and published by `.github/workflows/pages.yml` on every push to `main`). Offline: `npm run build`, then open `dist/helwich.html`.
 
+Keys: Q and E turn the stone, Z takes a move back, F is full screen, M mutes. Music and sounds have their own volumes in the menu (the gear); they start with your first click or key.
+
 ## Run
 
     npm install          # once: Playwright, for the tests only
@@ -31,6 +33,7 @@ Open `dist/helwich.html` with a double-click; it needs no network.
 | `src/index.html` | the page shell; its `/* @include … */` lines name the files the build pastes in, in order |
 | `src/sim/` | `rules.js`, the one rules engine (a plain script defining `Sim`); `load.mjs` loads it in Node |
 | `src/ui/` | panel, board, meters, Notes, slides, controls, previews, effects, events, input, boot; `extras.js` (films, Look-at strip, practice night, Grimoire, menu); styles |
+| `src/ui/audio.js` | the score and the sound effects, synthesised with Web Audio (no audio files): `Snd.play(name)`, `Snd.mood(x)`; the event stream in `events.js` drives it |
 | `src/tutorial/` | `tutorial.md` (the lessons) and the subtitles, player and port modules |
 | `art/` | every drawing as SVG; `art.json` says which ones the page inlines and how |
 | `art-src/` | the generators of the art and the old films (see its README) |
