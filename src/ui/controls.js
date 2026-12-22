@@ -54,13 +54,17 @@ mk('cycle', 'Spill', 'spill', $('fb'));
 mk('burn', 'Burn', 'burn', $('fb'));
 mk('pass', 'Push', 'pass', $('fb'));
 mk('freeze', 'Freeze', 'freeze', $('fb'));
-const neighbours = () => [0, 1, 2, 3, 4].filter((z) => Sim.adjacent(S.zone, z));
+const neighbours = () => [0, 1, 2, 3, 4].filter((z) => Sim.adjacent(S.zone, z) && (z < 4 || Sim.learnt(S, 'freeze')));
 const why = (id) => (id === 'move' ? Sim.blocked(S, { type: 'move', to: neighbours()[0] }) : Sim.blocked(S, CMD[id]()));
 function labels() {
   $('deck').innerHTML =
     `${S.draw.length} stones in the Fluid, ${S.discard.length} out<br>Next Boil brings up ${Sim.K.DRAFT[Math.min(S.boils, 3)]}`;
   if (S.phase !== 'play') return;
-  for (const id in B) B[id].setAttribute('aria-disabled', !!why(id));
+  for (const id in B) {
+    B[id].hidden = !Sim.learnt(S, CMD[id]?.().type ?? id);
+    B[id].setAttribute('aria-disabled', !!why(id));
+  }
+  $('rot').hidden = B.cw.hidden;
   $('rot').classList.toggle('off', !!why('cw') && !!why('ccw'));
   const m = S.front && !why('cycle') && Sim.matchAt(S, S.stones[S.front], S.zone, rot),
     hit = m && (m.cols || m.mets);
@@ -70,7 +74,9 @@ function labels() {
   B.freeze.classList.toggle('ready', !why('freeze'));
   $('pgolem').classList.toggle('paid', S.acts >= 1 && !(S.zone === 4 && S.open));
   $('free').textContent =
-    S.acts < 1
+    !Sim.learnt(S, 'flames')
+      ? 'one action a turn'
+      : S.acts < 1
       ? 'first one’s free'
       : S.machine > 0
         ? undo.length
@@ -131,7 +137,7 @@ function atRest() {
 function pips() {
   const n = V.resets;
   $('pips').innerHTML =
-    `<svg width="170" height="50" viewBox="0 0 170 50" aria-hidden="true"></svg><p>${n} ${n === 1 ? 'Sleeper' : 'Sleepers'} left to spend<small>Turn ${V.turn}, dawn after ${Sim.K.DAWN}</small>${V.walkers.some((w) => !w.daimon) ? `<em>${V.turn % 2 ? 'Sleepers lie still' : 'Sleepers act now!'}</em>` : ''}</p>`;
+    `<svg width="170" height="50" viewBox="0 0 170 50" aria-hidden="true"></svg><p>${n} ${n === 1 ? 'Sleeper' : 'Sleepers'} left to spend<small>Turn ${V.turn}, dawn after ${Sim.dawnOf(V)}</small>${V.walkers.some((w) => !w.daimon) ? `<em>${V.turn % 2 ? 'Sleepers lie still' : 'Sleepers act now!'}</em>` : ''}</p>`;
   const g = $('pips').firstChild;
   const aw = V.walkers.filter((w) => w.daimon);
   for (let i = 0; i < 3; i++) {

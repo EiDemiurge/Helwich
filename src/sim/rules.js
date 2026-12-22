@@ -96,6 +96,20 @@ const Sim = (() => {
     '0.9a': { safedis: 1, duskess: 3, norotempty: 1, openfree: 1, coronagold: 1, push: 1, freezeknown: 1 },
   };
   const NEWEST = '0.9a';
+  /** A level's own terms, all optional: only (the commands and Freeze choices it allows), dawn (its last turn), bar (the
+      Radiance it asks for), still (no Cold: neither column falls at the end of a turn), goal (what wins it, if not the bar:
+      { seal } in the heart, { machine } heat, { kept } a stone of that seal). A night has none of them. */
+  const dawnOf = (s) => s.dawn ?? K.DAWN,
+    barOf = (s) => s.bar ?? K.BAR,
+    learnt = (s, what) => !s.only || s.only.includes(what);
+  function won(s) {
+    const g = s.goal;
+    if (!g) return s.light >= barOf(s);
+    if (g.seal) return zoneSeals(s, 4).some((c) => c.seal === g.seal);
+    if (g.machine) return s.machine >= g.machine;
+    if (g.kept) return Object.values(s.stones).some((x) => x.id > STARTER.length && x.seal === g.kept);
+    throw new Error('no such goal ' + JSON.stringify(g));
+  }
   const F = (s) => RULES[s.rules ?? 'r12'] ?? (() => { throw new Error('no rules set ' + s.rules); })();
   let EV = [];
   const ev = (t, o = {}) => EV.push({ t, ...o });
@@ -126,7 +140,7 @@ const Sim = (() => {
     s.machine = Math.max(K.MFLOOR, Math.min(K.MCAP, a + d));
     ev('HEAT', { by, d, from: a, to: s.machine });
   }
-  /** an essence lands on a hex. Its own colour hardens it to II; a II throws any other colour off. The tutorial plays without it (flat) */
+  /** an essence lands on a hex. Its own colour hardens it to II; a II throws any other colour off. Levels before that chapter play without it (flat) */
   function layOn(s, c, col) {
     const had = s.e[c],
       two = !s.flat && s.t;
@@ -279,7 +293,7 @@ const Sim = (() => {
     return out;
   }
   function glowUp(s, n, by) {
-    if (!n) return;
+    if (!n || !learnt(s, 'glow')) return;
     s.glow += n;
     ev('GLOW', { by, amount: n, glow: s.glow });
   }
@@ -291,8 +305,8 @@ const Sim = (() => {
     const cells = SHAPE[stone.seal].map((j) => cellAt(zone, (j + rot) % 6));
     return {
       cells,
-      cols: cells.every((c, j) => s.e[c] >= 0 && s.e[c] === stone.cols[j]),
-      mets: cells.every((c, j) => s.m[c] >= 0 && s.m[c] === stone.metals[j]),
+      cols: learnt(s, 'match') && cells.every((c, j) => s.e[c] >= 0 && s.e[c] === stone.cols[j]),
+      mets: learnt(s, 'match') && cells.every((c, j) => s.m[c] >= 0 && s.m[c] === stone.metals[j]),
     };
   }
   /** a stone's power when Dissolved (burn 0) or Burned (1). Give the state for its rules: under coronagold a burned
@@ -349,7 +363,7 @@ const Sim = (() => {
     s.front = null;
     s.offers = pile.slice().reverse().slice(0, n);
     ev('BOILED', { offers: s.offers.slice(), boils: s.boils });
-    if (!(endsTurn && F(s).safedis) && !s.offers.some((id) => fitAt(s, s.stones[id]))) {
+    if (learnt(s, 'glow') && !(endsTurn && F(s).safedis) && !s.offers.some((id) => fitAt(s, s.stones[id]))) {
       const a = s.glow;
       s.glow = Math.floor(a / 2);
       ev('MISSED', { from: a, to: s.glow });
@@ -384,7 +398,7 @@ const Sim = (() => {
   function over(s, end) {
     s.end = end;
     s.phase = 'over';
-    ev('NIGHT_ENDED', { end, light: s.light, met: s.light >= K.BAR });
+    ev('NIGHT_ENDED', { end, light: s.light, met: won(s) });
   }
   function surface(s) {
     if (!s.draw.length) {
@@ -399,16 +413,18 @@ const Sim = (() => {
     s.walkers.forEach((w, i) => {
       if (w.daimon || s.turn % 2 === 0) instil(s, w, i);
     });
-    s.sinceFreeze += 1;
-    heat(s, -(1 + Math.floor(s.sinceFreeze / K.COLD_STEP)), 'cold');
-    const b = s.warmth;
-    if (s.open) s.warmth += Math.max(-K.DOPEN, Math.min(K.DOPEN, s.machine - s.warmth));
-    else s.warmth -= Math.max(1, Math.min(K.DCLOSED, s.warmth - s.machine));
-    if (b > 0 && s.warmth < K.STOP) s.warmth = K.STOP;
-    ev('DRIFTED', { from: b, to: s.warmth });
+    if (!s.still) {
+      s.sinceFreeze += 1;
+      heat(s, -(1 + Math.floor(s.sinceFreeze / K.COLD_STEP)), 'cold');
+      const b = s.warmth;
+      if (s.open) s.warmth += Math.max(-K.DOPEN, Math.min(K.DOPEN, s.machine - s.warmth));
+      else s.warmth -= Math.max(1, Math.min(K.DCLOSED, s.warmth - s.machine));
+      if (b > 0 && s.warmth < K.STOP) s.warmth = K.STOP;
+      ev('DRIFTED', { from: b, to: s.warmth });
+    }
     s.acts = 0;
     if (s.warmth < K.STOP) return over(s, 'stop');
-    if (s.turn >= K.DAWN) return over(s, 'dawn');
+    if (s.turn >= dawnOf(s)) return over(s, 'dawn');
     s.turn += 1;
     ev('TURN', { turn: s.turn });
     if (s.front === null) surface(s);
@@ -427,7 +443,7 @@ const Sim = (() => {
     } else {
       const b = bestSeal(s),
         cells = b.slots.map((i) => HEART[i]),
-        tiers = [...K.TIERS, K.BAR].filter((t) => s.light >= t).length;
+        tiers = [...K.TIERS, barOf(s)].filter((t) => s.light >= t).length;
       ev('FROZE', { choice, ...b, cells, from: s.light });
       reveal(s, cells);
       if (choice === 'sacrifice') {
@@ -436,7 +452,7 @@ const Sim = (() => {
           from: s.light - b.radiance,
           to: s.light,
           tiers,
-          now: [...K.TIERS, K.BAR].filter((t) => s.light >= t).length,
+          now: [...K.TIERS, barOf(s)].filter((t) => s.light >= t).length,
         });
         heat(s, b.pairs, 'sacrifice');
       } else {
@@ -471,7 +487,7 @@ const Sim = (() => {
       instil(s, x, j);
       instil(s, x, j);
     });
-    if (s.turn >= K.DAWN) return over(s, 'dawn');
+    if (s.turn >= dawnOf(s)) return over(s, 'dawn');
     s.turn += 1;
     ev('TURN', { turn: s.turn });
   }
@@ -484,34 +500,36 @@ const Sim = (() => {
     if (!cmd || typeof cmd !== 'object') return 'no such command';
     if (s.phase === 'pick')
       return cmd.type !== 'pick' ? 'take a stone first' : whole(cmd.i, 0, s.offers.length - 1) ? null : 'no such stone';
+    if (cmd.type !== 'pick' && !learnt(s, cmd.type)) return 'not learnt yet';
     const heart = s.zone === 4,
-      act = canAct(s);
+      act = canAct(s),
+      tired = learnt(s, 'flames') ? 'no heat left' : 'one action a turn';
     switch (cmd.type) {
       case 'pick':
         return 'nothing to take';
       case 'move':
-        return !whole(cmd.to, 0, 4) ? 'no such place' : !adjacent(s.zone, cmd.to) ? 'too far!' : act ? null : 'no heat left';
+        return !whole(cmd.to, 0, 4) ? 'no such place' : cmd.to === 4 && !learnt(s, 'freeze') ? 'not learnt yet' : !adjacent(s.zone, cmd.to) ? 'too far!' : act ? null : tired;
       case 'rotate':
         return cmd.dir !== 1 && cmd.dir !== -1
           ? 'no such way'
           : heart
             ? !(act || s.open)
-              ? 'no heat left'
+              ? tired
               : F(s).norotempty && !heartCarries(s)
                 ? 'nothing to turn'
                 : null
             : !act
-              ? 'no heat left'
+              ? tired
               : F(s).norotempty && !carries(s, s.zone)
                 ? 'nothing to turn'
                 : ringTurn(clone(s), s.zone, cmd.dir)
                   ? null
                   : 'metal in the way!';
       case 'open':
-        return !heart ? 'only at the heart' : s.open ? 'already open' : act ? null : 'no heat left';
+        return !heart ? 'only at the heart' : s.open ? 'already open' : act ? null : tired;
       case 'purge': {
         if (heart) return 'not the heart!';
-        if (!act) return 'no heat left';
+        if (!act) return tired;
         const o = purgeOptions(s, s.zone);
         return !o.length
           ? 'no seal here'
@@ -539,6 +557,7 @@ const Sim = (() => {
         const b = bestSeal(s);
         if (b ? cmd.choice !== 'sacrifice' && cmd.choice !== 'keep' : cmd.choice !== 'empty')
           return b ? 'a seal is there: sacrifice or keep it' : 'no seal: freeze it empty';
+        if (cmd.choice === 'keep' && !learnt(s, 'keep')) return 'not learnt yet';
         return cmd.choice === 'keep' && deckSize(s) >= K.CAP ? 'the deck is full' : null;
       }
     }
@@ -605,8 +624,8 @@ const Sim = (() => {
         ev('PURGED', { zone: s.zone, ...p, cols: o.cols });
         for (const c of burned) s.e[c] = -1;
         work(s, o.pays, K.PURGE, hot, 'purge');
-        if (dry) p.miss = odds(s);
-        else boil(s, 0);
+        if (!dry) boil(s, 0);
+        else if (learnt(s, 'glow')) p.miss = odds(s);
         break;
       }
       case 'cycle': {
@@ -913,6 +932,10 @@ const Sim = (() => {
   return {
     RULES,
     NEWEST,
+    dawnOf,
+    barOf,
+    learnt,
+    won,
     legal,
     newNight,
     seedRng,

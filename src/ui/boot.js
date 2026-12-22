@@ -36,6 +36,7 @@ function fit() {
     pins();
   }
 }
+/** a scene by its id, or a level's scene itself */
 function load(id) {
   document.getElementById('dprev')?.remove();
   run++;
@@ -68,7 +69,7 @@ function load(id) {
   for (const i of ['board', 'shade', 'top']) $(i).style.translate = '';
   telegraphShow(1);
   snow.removeAttribute('transform');
-  scene = SCENES.find((x) => x.id === id) || SCENES[0];
+  scene = typeof id === 'object' ? id : SCENES.find((x) => x.id === id) || SCENES[0];
   S = Sim.make(Sim.clone(scene.state));
   rot = scene.rot;
   clearInk();
@@ -81,7 +82,7 @@ function load(id) {
   attract = 1;
   setTimeout(
     () => {
-      if (me === run && attract && !busy && !pv) {
+      if (me === run && scene.show && attract && !busy && !pv) {
         const c = scene.show.type === 'move' || scene.show.type === 'rotate' ? scene.show : CMD[scene.show.type]();
         preview(c);
       }

@@ -7,23 +7,24 @@ const cl = $('cols'),
     warmth: { x: 196, lo: -2, hi: 15, marks: { 0: 'freeze', '-2': 'stops' } },
   };
 /* one scale for both: 26 px a degree from the same zero line, so the same number always stands at the same height and the tubes differ in length */
-el('path', { d: 'M108 434H160', stroke: '#d0cbd4', 'stroke-width': 2, 'stroke-dasharray': '3 7', opacity: 0.6 }, cl);
+el('path', { class: 'col-both', d: 'M108 434H160', stroke: '#d0cbd4', 'stroke-width': 2, 'stroke-dasharray': '3 7', opacity: 0.6 }, cl);
 for (const [k, c] of Object.entries(COL)) {
   c.y = (t) => 434 - t * 26;
-  const top = c.y(c.hi) - 10,
+  const g = el('g', { class: 'col-' + k }, cl),
+    top = c.y(c.hi) - 10,
     t = (c.name = el(
       'text',
       { x: c.x, y: top - 16, 'font-size': 31, 'text-anchor': 'middle', style: 'font-family:var(--disp)' },
-      cl,
+      g,
     ));
   t.textContent = k === 'machine' ? 'Machine' : 'Crucible';
-  c.tube = el('rect', { x: c.x - 9, y: top, width: 18, height: 540 - top, fill: '#43384a' }, cl);
-  c.bar = el('rect', { x: c.x - 9, width: 18, fill: '#ffc277' }, cl);
-  c.bulb = el('circle', { cx: c.x, cy: 550, r: 22, fill: '#ffc277' }, cl);
+  c.tube = el('rect', { x: c.x - 9, y: top, width: 18, height: 540 - top, fill: '#43384a' }, g);
+  c.bar = el('rect', { x: c.x - 9, width: 18, fill: '#ffc277' }, g);
+  c.bulb = el('circle', { cx: c.x, cy: 550, r: 22, fill: '#ffc277' }, g);
   c.num = el(
     'text',
     { x: c.x, y: 557, 'text-anchor': 'middle', 'font-size': 23, 'font-weight': 700, style: 'fill:#17110a' },
-    cl,
+    g,
   );
   for (let v = c.lo; v <= c.hi; v++) {
     const mk = v in c.marks,
@@ -36,19 +37,19 @@ for (const [k, c] of Object.entries(COL)) {
         'stroke-width': mk ? 3.2 : 1.6,
         opacity: mk ? 1 : 0.75,
       },
-      cl,
+      g,
     );
     if (c.marks[v]) {
       const h = el(
         'text',
         { x: c.x + 37, y: +y + 7, class: 'hand', 'font-size': 24, style: 'stroke-width:4px;opacity:.78' },
-        cl,
+        g,
       );
       h.textContent = c.marks[v];
     }
   }
-  c.ghost = el('path', { stroke: '#ff6a3a', 'stroke-width': 4, 'stroke-linecap': 'round' }, cl);
-  c.say = el('text', { class: 'hand', 'font-size': 33 }, cl);
+  c.ghost = el('path', { stroke: '#ff6a3a', 'stroke-width': 4, 'stroke-linecap': 'round' }, g);
+  c.say = el('text', { class: 'hand', 'font-size': 33 }, g);
   c.q = Promise.resolve();
 }
 function putCol(k, v) {
@@ -78,6 +79,7 @@ try {
 } catch {}
 stage.classList.toggle('hints', hintsOn);
 const passes = () => {
+  if (!Sim.learnt(S, 'pass')) return 0;
   let s = Sim.clone(S);
   for (let i = 0; i < 12 && s.phase === 'play' && s.front; i++) {
     if (s.warmth <= 0) return s.turn;
@@ -88,7 +90,7 @@ const passes = () => {
 function explain(f) {
   clear(hh);
   $('why').innerHTML = '';
-  if (!S || !hintsOn || S.phase !== 'play' || stage.classList.contains('tut')) return;
+  if (!S || !hintsOn || S.phase !== 'play') return;
   f = f || Sim.forecast(S);
   const c = COL.warmth,
     a = c.v ?? S.warmth,
@@ -153,7 +155,7 @@ function explain(f) {
         gleam: ['Gleam', (n) => `+${n} Glow`],
       }[A.kind];
     $('why').innerHTML =
-      `<b>${/^[aeiou]/i.test(cap(st.seal)) ? 'An' : 'A'} ${cap(st.seal)} carries ${w[0]}</b><br>Matched: ${w[1](A.amount)}<br>Burned: ${B2.kind === 'gold' ? `${B2.amount} of its metals turn to Gold` : w[1](B2.amount).replace(' fall in', '')}, then gone`;
+      `<b>${/^[aeiou]/i.test(cap(st.seal)) ? 'An' : 'A'} ${cap(st.seal)} carries ${w[0]}</b><br>${Sim.learnt(S, 'match') ? `Matched: ${w[1](A.amount)}<br>` : ''}Burned: ${B2.kind === 'gold' ? `${B2.amount} of its metals turn to Gold` : w[1](B2.amount).replace(' fall in', '')}, then gone`;
   }
 }
 function ghosts(f, dm) {
@@ -173,7 +175,7 @@ function ghosts(f, dm) {
   }
   const h = COL.warmth,
     y = Math.min(498, h.y(Math.max(h.lo, f.warmth)));
-  if ((f.say || f.stop) && !(hintsOn && !stage.classList.contains('tut'))) {
+  if ((f.say || f.stop) && !(hintsOn)) {
     h.say.textContent = f.stop
       ? 'it stops!!'
       : f.warmth > h.v
@@ -189,6 +191,9 @@ function ghosts(f, dm) {
 /* ---- Radiance ---- */
 const rb = $('rib'),
   HOLE = [],
+  RLAB = [],
+  /** Radiance in fifteenths of what the night, or the level, asks for */
+  ribAt = (v) => (v * 15) / Sim.barOf(S),
   gRib = el('g', {}, rb),
   ribL = el('text', { class: 'lab', 'text-anchor': 'end', 'font-size': 34, style: 'font-family:var(--disp)' }, rb),
   ribT = el('text', { class: 'hand', 'font-size': 38 }, rb),
@@ -205,7 +210,7 @@ function buildRib() {
     hh = (x) => 3.5 + ((h - 3.5) * (x - x0)) / (x1 - x0),
     foot = tall ? 94 : 88;
   clear(gRib);
-  HOLE.length = 0;
+  HOLE.length = RLAB.length = 0;
   el('path', { d: `M${x0} ${Y - 7}L${x1 + 3} ${Y - h - 4}V${Y + h + 4}L${x0} ${Y + 7}Z`, fill: '#0b0710' }, gRib);
   for (let i = 0; i < 15; i++) {
     const a = x0 + ((x1 - x0) * i) / 15 + 1.6,
@@ -240,7 +245,7 @@ function buildRib() {
           },
           gRib,
         );
-        l.textContent = ((i + 1) * 100).toLocaleString('en');
+        RLAB.push(l);
       }
     }
     HOLE.push({ x, y: Y, n, h: el('circle', { cx: x, cy: Y, r: 40, fill: 'url(#halo)', opacity: 0 }, gRib) });
@@ -270,8 +275,9 @@ function buildRib() {
 }
 buildRib();
 function putLight(v) {
-  HOLE.forEach((h, i) => h.n.setAttribute('opacity', Math.max(0, Math.min(1, v / 100 - i))));
-  ribT.textContent = Math.round(v).toLocaleString('en') + ' of 1,500';
+  RLAB.forEach((l, i) => (l.textContent = Math.round((Sim.barOf(S) * (i + 1)) / 3).toLocaleString('en')));
+  HOLE.forEach((h, i) => h.n.setAttribute('opacity', Math.max(0, Math.min(1, ribAt(v) - i))));
+  ribT.textContent = Math.round(v).toLocaleString('en') + ' of ' + Sim.barOf(S).toLocaleString('en');
 }
 function putGlow(v) {
   V.glow = v;

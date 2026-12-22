@@ -1,0 +1,127 @@
+// The campaign's ladder: one new thing a chapter, and nothing on screen before its chapter. A plain script that defines
+// the global `CHAPTERS`; the levels themselves are in levels.js, made and proven by tools/levels.mjs.
+//   adds: what the rules allow from here on (Sim.learnt) · shows: the parts of the panel that appear (campaign.css)
+const CHAPTERS = [
+  {
+    id: 'spill',
+    title: 'Spill',
+    adds: ['cycle'],
+    shows: [],
+    text: 'Colours are poured from a lapis onto the ring where the Golem stands. Turn it with its two arrows, then Spill it. The six hexes in the middle are the Crucible: make the Seal there.',
+  },
+  {
+    id: 'move',
+    title: 'Move',
+    adds: ['move'],
+    shows: ['golem'],
+    text: 'Send the Golem to another ring before you Spill. She takes one step a turn.',
+  },
+  {
+    id: 'rotate',
+    title: 'Rotate',
+    adds: ['rotate'],
+    shows: [],
+    text: 'Instead of a step, the Golem can Rotate the ring she stands on. Colours outside the Crucible swing in, colours inside swing out.',
+  },
+  {
+    id: 'push',
+    title: 'Push',
+    adds: ['pass'],
+    shows: [],
+    text: 'The wrong lapis on top? Push it down: it swaps with one of the next two, and the turn ends.',
+  },
+  {
+    id: 'flames',
+    title: 'Flames',
+    adds: ['flames'],
+    shows: ['machine'],
+    text: 'The Machine is warm now. Its Heat is your Flames: the first action of a turn is free, every further one burns a Flame, and so does every Spill.',
+  },
+  {
+    id: 'freeze',
+    title: 'Freeze',
+    adds: ['freeze'],
+    shows: ['warmth', 'light'],
+    text: 'Everything cools at the end of a turn. Once the Crucible is at 0, stand in it and Freeze the Seal: its Glow × its Refraction is your Radiance. Below −2 the Crucible stops, and the level is lost.',
+  },
+  {
+    id: 'burn',
+    title: 'Burn',
+    adds: ['burn'],
+    shows: ['notes'],
+    text: 'Burn a lapis and its metal stays on the ring; the lapis is gone for good. Metals make a Frozen Seal brighter. How much depends on the colour below: the Notes tell.',
+  },
+  {
+    id: 'match',
+    title: 'Match',
+    adds: ['match'],
+    shows: ['deck'],
+    text: 'Lay a lapis on hexes that already have its shape and colour, and it Matches: they burn into Heat, 2 for each hex. Then the Fluid boils and you choose the next lapis.',
+  },
+  {
+    id: 'purge',
+    title: 'Purge',
+    adds: ['purge'],
+    shows: [],
+    text: 'A Seal of three or six on an outer ring can be Purged: the Golem burns that whole colour off the ring, for Heat, and the turn goes on.',
+  },
+  {
+    id: 'glow',
+    title: 'Glow',
+    adds: ['glow'],
+    shows: [],
+    text: 'From 5 Heat the Machine is hot. While it is, every Match and Purge also stores Glow, and Glow makes the next Freeze brighter. If nothing fits after a Purge, half of it boils away.',
+  },
+  {
+    id: 'open',
+    title: 'Open',
+    adds: ['open'],
+    shows: [],
+    text: 'In the Crucible the Golem can Open it. Then it turns for free and its metals turn with it, but it follows the Machine up as well as down.',
+  },
+  {
+    id: 'keep',
+    title: 'Keep',
+    adds: ['keep'],
+    shows: [],
+    text: 'A Frozen Seal need not become Radiance. Keep it, and it is a new lapis in your Fluid.',
+  },
+  {
+    id: 'second',
+    title: 'Second essence',
+    adds: ['second'],
+    shows: ['book'],
+    text: 'The same colour on a hex again hardens it. A hardened hex throws every other colour off, until it is burned or Frozen.',
+  },
+  {
+    id: 'sleepers',
+    title: 'Sleepers',
+    adds: ['sleepers'],
+    shows: ['pips'],
+    text: 'Sleepers walk the rings. Every second turn each one colours the marked hex. Count them in.',
+  },
+  {
+    id: 'daimons',
+    title: 'Daimons',
+    adds: ['daimons'],
+    shows: [],
+    text: 'Every Freeze wakes a Sleeper as a Daimon. It walks every turn and tears out the metal it lands on, except on the ring where the Golem stands.',
+  },
+  {
+    id: 'notes',
+    title: 'Secrets',
+    adds: ['secrets'],
+    shows: [],
+    text: 'From tonight nobody tells you which metal loves which colour. Match a pair or Freeze it, and it goes into the Notes.',
+  },
+  {
+    id: 'night',
+    title: 'The night',
+    adds: [],
+    shows: [],
+    text: 'Everything you know, from dusk to Dawn: 27 turns, three Sleepers to spend.',
+  },
+];
+/** what the rules allow in chapter i, and what the panel shows */
+const learntBy = (i) => CHAPTERS.slice(0, i + 1).flatMap((c) => c.adds),
+  shownBy = (i) => CHAPTERS.slice(0, i + 1).flatMap((c) => c.shows);

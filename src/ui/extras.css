@@ -1,5 +1,4 @@
-/* Styles of the late additions (films, Look-at strip, Grimoire, menu). They come after the tutorial module in the page,
-   so they also come after the style it inserts into <head>: keep them a separate block. */
+/* Styles of the late additions (films, Look-at strip, Grimoire, menu). A block of its own, after the main script. */
 #film {
   inset: 0;
   background: #030205;
@@ -25,15 +24,6 @@
   width: 100%;
   height: auto;
   display: block;
-}
-#strip #tbar.off #tnext,
-#strip #tbar.off #tback,
-#strip #tbar.off #tfilm {
-  display: none;
-}
-#tbar.off ol button {
-  border-color: #33284040 !important;
-  color: var(--mute) !important;
 }
 #film.out {
   opacity: 0;
@@ -107,29 +97,18 @@
 #ico #i-full[hidden] {
   display: none;
 }
-/* the tutorial takes the stage's clicks; full screen stays in reach */
-#stage #ico #i-full {
-  pointer-events: auto !important;
-}
-/* four buttons in the tall layout: two rows, clear of the Crucible's title */
+/* the tall layout: two buttons a row, clear of the Crucible's title */
 .tall #ico {
   flex-wrap: wrap;
-  width: 137px;
+  width: 90px;
 }
-/* full screen: the game alone. The tutorial keeps one slim row, a night none (new night, tutorial: in the menu) */
+/* full screen: the game alone. A level keeps its slim bar, a night has none */
 :fullscreen body {
   overflow: hidden;
 }
-:fullscreen #strip > #r9,
-:fullscreen #strip:has(> #tbar.off) {
-  display: none !important;
+:fullscreen #strip:has(> #lbar[hidden]) {
+  display: none;
 }
 :fullscreen #strip {
   padding: 4px 16px;
-}
-@media (min-width: 1280px) {
-  :fullscreen #strip > #tbar,
-  :fullscreen #tbar ol {
-    flex-wrap: nowrap;
-  }
 }

@@ -143,7 +143,7 @@ const PINS = [
     1,
     'Sleeper tearing into a daimon: 4 frames, 3 daimons',
     'The guilt beat of every Freeze. Now a jagged polygon and an icon.',
-    () => W2(tokAt(V.walkers[0].at)),
+    () => W2(V.walkers.length ? tokAt(V.walkers[0].at) : [0, 0]),
   ],
   [
     1,

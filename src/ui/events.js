@@ -253,6 +253,7 @@ async function play(evs, cmd, from, r) {
         say('they all move on one ring');
         break;
       case 'NIGHT_ENDED':
+        if (scene.level !== undefined) break; // the campaign tells how a level ended
         globalThis.keepBest?.();
         await ending(e);
         break;
@@ -475,8 +476,9 @@ async function freezeIris() {
   w.querySelector('p').textContent = `${cap(b.seal)}. There is somebody in the glass.`;
   $('sac').lastChild.textContent = `${q.lo === q.hi ? q.lo : q.lo + ' to ' + q.hi} Radiance, +${b.pairs} heat`;
   const full = Sim.deckSize(S) >= Sim.K.CAP;
+  $('keep').hidden = !Sim.learnt(S, 'keep');
   $('keep').disabled = full;
-  $('keep').lastChild.textContent = full ? 'the deck is full' : `a new stone, ${S.glow} Glow lost`;
+  $('keep').lastChild.textContent = full ? 'the deck is full' : 'a new stone' + (S.glow ? `, ${S.glow} Glow lost` : '');
   w.className = 'on';
   $('sac').focus({ preventScroll: true });
   const ch = await new Promise((ok) => {
@@ -513,8 +515,8 @@ async function radiate(e, b) {
   const g = el('g', { style: 'mix-blend-mode:screen' }, fx),
     rx = parseFloat(getComputedStyle(rb).left),
     ry = parseFloat(getComputedStyle(rb).top),
-    i0 = Math.floor(e.from / 100),
-    i1 = Math.min(14, Math.ceil(e.to / 100) - 1);
+    i0 = Math.floor(ribAt(e.from)),
+    i1 = Math.min(14, Math.ceil(ribAt(e.to)) - 1);
   let sh = 0;
   const beams = (o) => {
     clear(g);
@@ -575,13 +577,13 @@ async function radiate(e, b) {
     beams(0.5 * (1 - t * 0.6));
     const v = mix(e.from, e.to, t);
     putLight(v);
-    const at = Math.min(14, Math.floor(v / 100));
+    const at = Math.min(14, Math.floor(ribAt(v)));
     HOLE.forEach((h, i) => h.h.setAttribute('opacity', i === at ? 0.9 : i > at - 3 && i < at ? 0.4 : 0));
   });
   await anim(300, (t) => {
     beams(0.2 * (1 - t));
     HOLE.forEach((h, i) =>
-      h.h.setAttribute('opacity', i % 5 === 4 && e.to / 100 >= i + 1 && e.from / 100 < i + 1 ? 1 - t : 0),
+      h.h.setAttribute('opacity', i % 5 === 4 && ribAt(e.to) >= i + 1 && ribAt(e.from) < i + 1 ? 1 - t : 0),
     );
     if (t === 1) g.remove();
   });
@@ -671,7 +673,7 @@ async function ending(e) {
     ? 'The dark holds off'
     : { stop: 'The Crucible has stopped', dawn: 'Dawn', resets: 'No Sleepers left to spend' }[e.end];
   x.querySelector('p').textContent =
-    `${e.light.toLocaleString('en')} of 1,500 Radiance given. ${e.met ? 'The horde stays outside.' : 'It was not enough.'}`;
+    `${e.light.toLocaleString('en')} of ${Sim.barOf(S).toLocaleString('en')} Radiance given. ${e.met ? 'The horde stays outside.' : 'It was not enough.'}`;
   x.className = 'on';
   iris(WO, null);
 }

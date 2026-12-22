@@ -1,5 +1,5 @@
-// The late additions, one classic <script> after the tutorial module: old films, the Look-at strip, the practice night,
-// the Grimoire and the menu. It runs before the module (modules are deferred) and wraps its names in a block.
+// The late additions, one classic <script> after the main one: old films, the Look-at strip, the whole night, the
+// Grimoire and the menu. It wraps its names in a block; campaign.js, which follows, starts the game.
 {
   const F = document.getElementById('film'),
     vid = F.querySelector('video'),
@@ -115,13 +115,6 @@
     },
     true,
   );
-  const redraw = () => {
-    golem.look();
-    if (!busy) {
-      telegraph();
-      pips();
-    }
-  };
   const showII = async () => {
     const me = ++showing;
     document.getElementById('dprev')?.remove();
@@ -194,21 +187,6 @@
     }
     if (still()) D.remove();
   };
-  // a practice night: the tutorial's layer steps aside until a lesson is chosen again
-  const KEYS = ['SUBS', 'TUT', 'act', 'ghosts', 'hover', 'notes', 'pins', 'play', 'press', 'turn'],
-    BASE = Object.fromEntries(KEYS.map((k) => [k, window[k]])),
-    undo0 = document.getElementById('undo').onclick;
-  let TUTF = null;
-  const tutLayer = (on) => {
-    if (on === !night) return;
-    if (!TUTF) TUTF = Object.fromEntries(KEYS.map((k) => [k, window[k]]));
-    Object.assign(window, on ? TUTF : BASE);
-    document.getElementById('undo').onclick = on ? null : undo0;
-    night = !on;
-    stage.classList.toggle('tut', on);
-    const l = document.getElementById('tut');
-    if (l) l.style.display = on ? '' : 'none';
-  };
   // a night: the rules' own dusk on a seed. The seed field comes later; for now a random 32-bit seed, or
   // globalThis.HELWICH_SEED when set (the screenshot test's fixed night)
   const dusk = () => Sim.newNight(globalThis.HELWICH_SEED ?? (Math.random() * 4294967296) >>> 0);
@@ -222,7 +200,7 @@
       return same && lastNight ? lastNight : (lastNight = Sim.clone(dusk()));
     },
   });
-  // ---- the Grimoire: two pages. The menu: restart, tutorial, hints, best nights
+  // ---- the Grimoire: two pages. The menu: levels, nights, hints, best nights
   const Q = (id) => document.getElementById(id),
     mini = (seal, c) =>
       `<svg width="58" height="58" viewBox="-50 -50 100 100" aria-hidden="true">${[0, 1, 2, 3, 4, 5]
@@ -270,7 +248,7 @@
       const o = document.querySelector('.ov.on');
       if (!o) return;
       e.stopImmediatePropagation();
-      if (e.key === 'Escape') o.classList.remove('on');
+      if (e.key === 'Escape' && o.querySelector('.x')) o.classList.remove('on');
     },
     true,
   );
@@ -347,7 +325,7 @@
     const b = best();
     overlay(
       'menu',
-      `<h3>Helwich</h3><button data-m="new">New night</button>${night && lastNight ? '<button data-m="same">Same night again</button>' : ''}<button data-m="tut">Tutorial</button><button data-m="hint">Faust explains: ${hintsOn ? 'on' : 'off'}</button><h4>Sound</h4>${['music', 'sounds'].map((k) => `<label>${cap(k)}<input type="range" data-v="${k}" min="0" max="1" step="0.05" value="${Snd.levels[k]}"></label>`).join('')}<button data-m="mute">Sound: ${Snd.levels.muted ? 'off' : 'on'}</button><h4>Best nights</h4>${b.length ? `<ol>${b.map((x) => `<li>${x.r.toLocaleString('en')} Radiance, ended on turn ${x.t}</li>`).join('')}</ol>` : '<p style="margin:0;color:var(--mute)">None finished yet.</p>'}`,
+      `<h3>Helwich</h3><button data-m="go">${CAMPAIGN.done ? 'Play the levels again' : 'Continue the levels'}</button><button data-m="map">All levels</button>${CAMPAIGN.done || night ? '<button data-m="new">New night</button>' : ''}${night && lastNight ? '<button data-m="same">Same night again</button>' : ''}<button data-m="hint">Faust explains: ${hintsOn ? 'on' : 'off'}</button><h4>Sound</h4>${['music', 'sounds'].map((k) => `<label>${cap(k)}<input type="range" data-v="${k}" min="0" max="1" step="0.05" value="${Snd.levels[k]}"></label>`).join('')}<button data-m="mute">Sound: ${Snd.levels.muted ? 'off' : 'on'}</button><h4>Best nights</h4>${b.length ? `<ol>${b.map((x) => `<li>${x.r.toLocaleString('en')} Radiance, ended on turn ${x.t}</li>`).join('')}</ol>` : '<p style="margin:0;color:var(--mute)">None finished yet.</p>'}`,
     );
   };
   Q('menuin').oninput = (e) => Snd.set({ [e.target.dataset.v]: +e.target.value });
@@ -365,116 +343,28 @@
       return;
     }
     Q('menu').classList.remove('on');
-    if (m === 'tut') {
-      if (night) document.querySelector('#tbar ol button').click();
-      return;
+    if (m === 'go' || m === 'map') {
+      if (m === 'map') return CAMPAIGN.map();
+      return CAMPAIGN.done ? CAMPAIGN.begin(0) : CAMPAIGN.resume();
     }
     same = m === 'same';
-    if (!night) Q('tskip').click();
-    else startNight();
+    startNight();
     same = false;
   };
-  const bar = () => document.getElementById('tbar'),
-    remember = (v) => {
-      try {
-        localStorage.setItem('helwich-tutorial', v);
-      } catch {}
-    };
-  /** leaves the tutorial for good and starts a night. Skip, and again for a new night */
+  /** a whole night, or one of the fixed scenes */
   const startNight = (id = 'night') => {
+    CAMPAIGN.leave();
     stop();
-    tutLayer(false);
+    night = true;
     load(id);
     attract = 0;
-    bar().classList.add('off');
-    const b = document.getElementById('tskip');
-    b.disabled = false;
-    b.textContent = 'New night';
-    document.getElementById('nsel').value = id;
+    Q('nsel').value = id;
   };
-  document.getElementById('nsel').onchange = (e) => {
-    const v = e.target.value;
-    if (!v) return;
-    if (!night) document.getElementById('tskip').click();
-    startNight(v);
-  };
-  document.getElementById('fsel').onchange = (e) => {
-    const v = e.target.value;
-    if (v !== '') play(+v);
+  Q('nsel').onchange = (e) => e.target.value && startNight(e.target.value);
+  Q('fsel').onchange = (e) => {
+    if (e.target.value !== '') play(+e.target.value);
     e.target.value = '';
   };
-  stage.addEventListener('click', (e) => {
-    if (night) e.stopPropagation();
-  });
-  document.getElementById('strip').addEventListener(
-    'click',
-    (e) => {
-      if (night && e.target.closest('#tbar ol button')) {
-        document.getElementById('nsel').value = '';
-        bar().classList.remove('off');
-        document.getElementById('tskip').textContent = 'Skip tutorial';
-        remember('');
-        tutLayer(true);
-      } else if (night && e.target.closest('#tskip')) {
-        e.stopPropagation();
-        if (!busy || S.phase === 'over') startNight();
-      } else if (night && e.target.closest('#tnext,#tback,#tfilm')) e.stopPropagation();
-    },
-    true,
-  );
-  // the tutorial's own handler runs first and stops its timers; then the night takes over
-  document.getElementById('strip').addEventListener('click', (e) => {
-    if (!night && e.isTrusted && e.target.closest('#tskip')) {
-      remember('skipped');
-      startNight();
-    }
-  });
-  // between lessons, on the player's own Next only
-  let cur = -1,
-    byNext = 0;
-  addEventListener(
-    'click',
-    (e) => {
-      byNext = e.target.closest?.('#tnext,#wrap') ? performance.now() : 0;
-    },
-    true,
-  );
-  const look = () => {
-    const sk = document.getElementById('tskip');
-    if (!night && sk) {
-      const over = document.getElementById('tnext').textContent === 'Again',
-        w = over ? 'Start a night' : 'Skip tutorial';
-      if (sk.textContent !== w) sk.textContent = w;
-      if (sk.disabled) sk.disabled = false;
-    }
-    const L = [...document.querySelectorAll('#tbar ol button')],
-      i = L.findIndex((b) => b.classList.contains('on'));
-    if (i === cur || i < 0) return;
-    const was = cur;
-    cur = i;
-    const w = { 2: 0, 4: 2, 5: 1, 6: 3 }[i];
-    if (
-      i === was + 1 &&
-      w != null &&
-      performance.now() - byNext < 1500 &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches
-    )
-      play(w);
-  };
-  const wait4 = setInterval(() => {
-    const b = document.getElementById('tbar');
-    if (!b) return;
-    clearInterval(wait4);
-    new MutationObserver(look).observe(b, { subtree: true, attributes: true, childList: true });
-    look();
-    let was = '';
-    try {
-      was = localStorage.getItem('helwich-tutorial') || '';
-    } catch {}
-    if (was === 'skipped' || location.hash === '#night')
-      setTimeout(() => {
-        document.getElementById('tskip').click();
-        startNight();
-      }, 60);
-  }, 120);
+  // campaign.js uses these
+  globalThis.EXTRAS = { film: play, overlay, night: startNight, mini: (seal) => mini(seal, COLS[seal]) };
 }

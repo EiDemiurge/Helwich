@@ -48,6 +48,7 @@ async function act(cmd, from) {
     turnStone(CARD[S.front], rot * 60);
     TURN.style.display = '';
   }
+  globalThis.settled?.();
 }
 $('undo').onclick = () => {
   if (busy || !undo.length) return;

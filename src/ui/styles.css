@@ -187,10 +187,7 @@ svg text {
   font-weight: 400;
   color: #ffe9c8;
 }
-.tut #tip {
-  display: none;
-}
-#stage:not(.tut) #ntsay {
+#ntsay {
   display: none;
 }
 .tall #tip {
@@ -631,9 +628,7 @@ svg text {
   font-size: 23px;
 }
 #stage:not(.hints) #why,
-#stage:not(.hints) #hh,
-.tut #why,
-.tut #hh {
+#stage:not(.hints) #hh {
   display: none;
 }
 #ico {

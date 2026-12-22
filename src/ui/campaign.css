@@ -1,0 +1,194 @@
+/* The campaign: the bar under the stage, its cards, the level list, and the parts of the panel a level doesn't show yet */
+#strip > :not(#lbar, #r9) {
+  display: none;
+}
+#lbar[hidden],
+#lbar:not([hidden]) ~ #r9 {
+  display: none !important;
+}
+#lbar {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+  min-height: 52px;
+}
+#lbar b {
+  font: 400 30px/1 var(--disp);
+}
+#ldots {
+  display: flex;
+  gap: 7px;
+}
+#ldots i {
+  width: 13px;
+  height: 13px;
+  border: 2px solid #8a6a3c;
+  border-radius: 50%;
+}
+#ldots .won {
+  background: var(--lamp);
+  border-color: var(--lamp);
+}
+#ldots .at {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+#lgoal {
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 23px;
+  color: var(--ink);
+}
+#lgoal svg {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+#lturn {
+  font-size: 21px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+#lturn.last {
+  color: var(--lamp);
+}
+#strip #lbar button {
+  min-height: 44px;
+  font-size: 19px;
+  padding: 6px 16px;
+}
+.no-golem #pgolem,
+.no-machine .col-machine,
+.no-warmth .col-warmth,
+.no-warmth .col-both,
+.no-warmth #hh,
+.no-light #rib,
+.no-notes #notes,
+.no-notes #tip,
+.no-notes #why,
+.no-deck #deck,
+.no-pips #pips {
+  visibility: hidden;
+}
+.no-book #i-book,
+.b[hidden],
+.rot[hidden],
+#keep[hidden] {
+  display: none !important;
+}
+#card > div {
+  width: min(620px, 100%);
+  padding: 34px 40px 32px;
+  background: #120b17;
+  border: 2px solid var(--line);
+  text-align: center;
+}
+#card small {
+  font-size: 19px;
+  color: var(--mute);
+}
+#card h3 {
+  font: 400 60px/1 var(--disp);
+  margin: 6px 0 14px;
+}
+#card p {
+  margin: 0 0 26px;
+  font-size: 24px;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+#card nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: center;
+}
+#card button {
+  min-height: 52px;
+  padding: 8px 28px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  color: #ffd39a;
+  font-size: 23px;
+}
+#card button:hover {
+  border-color: var(--lamp);
+}
+#card .go {
+  background: var(--lamp);
+  border-color: var(--lamp);
+  color: #120b04;
+  font-weight: 700;
+}
+#menuin:has(#levels) {
+  width: min(860px, 100%);
+}
+#menuin #levels {
+  list-style: none;
+  padding: 0;
+  columns: 2 300px;
+  column-gap: 44px;
+  color: var(--ink);
+}
+#levels li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  break-inside: avoid;
+}
+#levels span {
+  flex: 1;
+  font-size: 21px;
+}
+#levels .shut span {
+  color: var(--mute);
+}
+#menuin #levels button {
+  width: 46px;
+  min-height: 46px;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
+#menuin #levels .won {
+  background: #3a2a16;
+  border-color: var(--lamp);
+}
+#menuin #levels button:disabled {
+  color: #6f6678;
+  border-color: #352d3b;
+  cursor: default;
+}
+@media (max-width: 760px) {
+  #lbar b {
+    font-size: 24px;
+  }
+  #lgoal {
+    order: 1;
+    flex-basis: calc(100% - 230px);
+    font-size: 19px;
+  }
+  #strip #lbar button {
+    order: 1;
+    font-size: 17px;
+    padding: 6px 12px;
+  }
+  #lturn {
+    margin-left: auto;
+  }
+  #card > div {
+    padding: 24px 20px;
+  }
+  #card h3 {
+    font-size: 44px;
+  }
+  #card p {
+    font-size: 20px;
+  }
+}
