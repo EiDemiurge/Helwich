@@ -59,6 +59,8 @@ async function shoot(file, v) {
   await pg.addInitScript(() => { HTMLMediaElement.prototype.play = function () { return Promise.resolve(); }; });
   await pg.goto(pathToFileURL(file).href + (v.hash ?? ''), { waitUntil: 'load' });
   await pg.evaluate(async () => { await Promise.all([...document.fonts].map((f) => f.load().catch(() => {}))); await document.fonts.ready; });
+  // the full-screen button came after round 12: out of the picture, so the rest still compares
+  await pg.evaluate(() => document.getElementById('i-full')?.remove());
   const run = (ms) => pg.evaluate((ms) => __advance(ms), ms);
   await run(500); await v.go(pg, run);
   if (await pg.evaluate(() => !document.getElementById('film').hidden)) { await pg.evaluate(() => document.getElementById('film').click()); await run(600); }

@@ -92,3 +92,28 @@
     flex-wrap: nowrap;
   }
 }
+#ico #i-full[hidden] {
+  display: none;
+}
+/* the tutorial takes the stage's clicks; full screen stays in reach */
+#stage #ico #i-full {
+  pointer-events: auto !important;
+}
+/* full screen: the game alone. The tutorial keeps one slim row, a night none (new night, tutorial: in the menu) */
+:fullscreen body {
+  overflow: hidden;
+}
+:fullscreen #strip > #r9,
+:fullscreen #strip > #tbar.off,
+:fullscreen #strip:has(> #tbar.off):has(> #subs[hidden]) {
+  display: none !important;
+}
+:fullscreen #strip {
+  padding: 4px 16px;
+}
+@media (min-width: 1100px) {
+  :fullscreen #strip > #tbar,
+  :fullscreen #tbar ol {
+    flex-wrap: nowrap;
+  }
+}
