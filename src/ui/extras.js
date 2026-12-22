@@ -347,15 +347,21 @@
     const b = best();
     overlay(
       'menu',
-      `<h3>Helwich</h3><button data-m="new">New night</button>${night && lastNight ? '<button data-m="same">Same night again</button>' : ''}<button data-m="tut">Tutorial</button><button data-m="hint">Faust explains: ${hintsOn ? 'on' : 'off'}</button><h4>Best nights</h4>${b.length ? `<ol>${b.map((x) => `<li>${x.r.toLocaleString('en')} Radiance, ended on turn ${x.t}</li>`).join('')}</ol>` : '<p style="margin:0;color:var(--mute)">None finished yet.</p>'}`,
+      `<h3>Helwich</h3><button data-m="new">New night</button>${night && lastNight ? '<button data-m="same">Same night again</button>' : ''}<button data-m="tut">Tutorial</button><button data-m="hint">Faust explains: ${hintsOn ? 'on' : 'off'}</button><h4>Sound</h4>${['music', 'sounds'].map((k) => `<label>${cap(k)}<input type="range" data-v="${k}" min="0" max="1" step="0.05" value="${Snd.levels[k]}"></label>`).join('')}<button data-m="mute">Sound: ${Snd.levels.muted ? 'off' : 'on'}</button><h4>Best nights</h4>${b.length ? `<ol>${b.map((x) => `<li>${x.r.toLocaleString('en')} Radiance, ended on turn ${x.t}</li>`).join('')}</ol>` : '<p style="margin:0;color:var(--mute)">None finished yet.</p>'}`,
     );
   };
+  Q('menuin').oninput = (e) => Snd.set({ [e.target.dataset.v]: +e.target.value });
   Q('menuin').onclick = (e) => {
     const m = e.target.closest('[data-m]')?.dataset.m;
     if (!m) return;
     if (m === 'hint') {
       setHints(!hintsOn);
       e.target.textContent = 'Faust explains: ' + (hintsOn ? 'on' : 'off');
+      return;
+    }
+    if (m === 'mute') {
+      Snd.set({ muted: !Snd.levels.muted });
+      e.target.textContent = 'Sound: ' + (Snd.levels.muted ? 'off' : 'on');
       return;
     }
     Q('menu').classList.remove('on');

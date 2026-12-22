@@ -8,6 +8,7 @@ async function play(evs, cmd, from, r) {
   for (let i = 0; i < evs.length; i++) {
     if (dead()) return;
     const e = evs[i];
+    Snd.hear(evs, i, r);
     switch (e.t) {
       case 'HEAT': {
         const c = colTo('machine', e.to, 210);
@@ -404,6 +405,7 @@ async function freezeIris() {
   ghosts(null);
   clear(gMark);
   $('tint').className = 'cold';
+  Snd.play('freeze');
   kick(0.8);
   await anim(520, (t) => iris(WO, mix(1000, 150, 1 - (1 - t) ** 2)));
   thud(6);

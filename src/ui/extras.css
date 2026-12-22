@@ -92,6 +92,18 @@
     flex-wrap: nowrap;
   }
 }
+#menuin label {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  align-items: center;
+  min-height: 44px;
+  font-size: 22px;
+  color: #ffd39a;
+}
+#menuin input {
+  accent-color: var(--lamp);
+  min-height: 44px;
+}
 #ico #i-full[hidden] {
   display: none;
 }
