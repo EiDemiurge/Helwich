@@ -1,6 +1,7 @@
 // Every rules gate, one line on success, the failing gates' output otherwise. `npm run check` (also part of `npm test`).
 //   v7 traces on reference.mjs and on rules.js (II off, four Sleepers) · r12 and 0.9a traces on rules.js · fixtures ·
 //   legality (blocked = legal, no crash) · edge cases (Freeze preview = outcome) · Corona preview = outcome ·
+//   campaign (every level is won by its recorded line, on its chapter's terms) ·
 //   with the bench built (gcc on PATH or WinLibs at C:/tools/winlibs/mingw64/bin, else skipped with a note):
 //   seeds (C dusk = Sim.newNight, 200 nights a set) and bench rec= replay files of each set replayed.
 import { spawn, spawnSync } from 'node:child_process';
@@ -37,6 +38,7 @@ const gates = [
   node('legality', ['legality.mjs'], 'legality: ok'),
   node('edge cases', ['edge-cases.mjs'], 'edge-cases: ok'),
   node('corona', ['corona-test.mjs'], 'corona: ok'),
+  node('campaign', ['../campaign/levels.mjs'], 'campaign: ok'),
 ];
 if (bench) {
   gates.push(node('seeds', ['seeds.mjs'], 'seeds: ok'));

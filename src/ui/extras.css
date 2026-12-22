@@ -1,5 +1,4 @@
-/* Styles of the late additions (films, Look-at strip, Grimoire, menu). They come after the tutorial module in the page,
-   so they also come after the style it inserts into <head>: keep them a separate block. */
+/* Styles of the late additions (films, Look-at strip, Grimoire, menu). A block of its own, after the main script. */
 #film {
   inset: 0;
   background: #030205;
@@ -25,15 +24,6 @@
   width: 100%;
   height: auto;
   display: block;
-}
-#strip #tbar.off #tnext,
-#strip #tbar.off #tback,
-#strip #tbar.off #tfilm {
-  display: none;
-}
-#tbar.off ol button {
-  border-color: #33284040 !important;
-  color: var(--mute) !important;
 }
 #film.out {
   opacity: 0;
@@ -91,4 +81,34 @@
   #r9 div {
     flex-wrap: nowrap;
   }
+}
+#menuin label {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  align-items: center;
+  min-height: 44px;
+  font-size: 22px;
+  color: #ffd39a;
+}
+#menuin input {
+  accent-color: var(--lamp);
+  min-height: 44px;
+}
+#ico #i-full[hidden] {
+  display: none;
+}
+/* the tall layout: two buttons a row, clear of the Crucible's title */
+.tall #ico {
+  flex-wrap: wrap;
+  width: 90px;
+}
+/* full screen: the game alone. A level keeps its slim bar, a night has none */
+:fullscreen body {
+  overflow: hidden;
+}
+:fullscreen #strip:has(> #lbar[hidden]) {
+  display: none;
+}
+:fullscreen #strip {
+  padding: 4px 16px;
 }

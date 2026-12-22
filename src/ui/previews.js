@@ -95,7 +95,7 @@ function preview(cmd) {
     if (w) return refuse(w);
     gDim.setAttribute('opacity', 0.4);
     neighbours().forEach((z) => scribble(gInk, [arc(SEAT[z], 36, -100, 268, 13)], { w: 4 }));
-    notes(['where to?', S.acts ? 'costs a flame' : 'the first step is free']);
+    notes(['where to?', !Sim.learnt(S, 'flames') ? '' : S.acts ? 'costs a flame' : 'the first step is free']);
     return ghosts(Sim.forecast(S));
   }
   const p = Sim.preview(S, cmd);
@@ -106,7 +106,7 @@ function preview(cmd) {
     f = p.end || null;
   if (f) f.say = cmd.type !== 'move';
   ghosts(f, p.dm);
-  const cost = p.cost ? 'costs a flame' : 'free',
+  const cost = !Sim.learnt(S, 'flames') ? '' : p.cost ? 'costs a flame' : 'free',
     cold =
       p.miss && cmd.type === 'purge'
         ? [`${p.miss.draw} come up:`, p.miss.percent === 0 ? 'one will surely fit' : `${p.miss.percent}% nothing fits`]
@@ -127,9 +127,9 @@ function preview(cmd) {
         const hurt = p.cells.some((c) => Sim.isHeart(c) && S.e[c] >= 0 && S.e[c] !== st.cols[0]);
         notes([
           `${ESS[st.cols[0]]} runs in`,
-          ups ? `${ups} will harden to II` : held ? '' : 'no match, just a spill',
+          ups ? `${ups} will harden to II` : held || !Sim.learnt(S, 'match') ? '' : 'no match, just a spill',
           held ? `${held} II won’t take it` : '',
-          hurt ? 'into the Crucible too?!' : '',
+          hurt && !S.goal ? 'into the Crucible too?!' : '',
         ]);
       } else {
         outline(p.cells);
@@ -296,10 +296,10 @@ function preview(cmd) {
       q.best.slots
         .map((i) => HEART[i])
         .forEach((c) => scribble(gInk, [hexLoop(...CP[c], s * 0.95)], { col: '#ede5f2', w: 4.2 }));
-      const a = Math.min(1500, S.light + q.lo) / 100,
-        b = Math.min(1500, S.light + q.hi) / 100;
+      const a = Math.min(15, ribAt(S.light + q.lo)),
+        b = Math.min(15, ribAt(S.light + q.hi));
       HOLE.forEach((h, i) => {
-        if (i + 1 > S.light / 100 && i < b) h.n.setAttribute('opacity', i < a - 0.5 ? 0.62 : 0.3);
+        if (i + 1 > ribAt(S.light) && i < b) h.n.setAttribute('opacity', i < a - 0.5 ? 0.62 : 0.3);
       });
       const r = !q.best.unknown && Sim.radiance(S, q.best, S.table);
       notes([

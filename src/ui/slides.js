@@ -5,10 +5,10 @@ const cd = $('cards'),
   CARD = {},
   SLOT = [
     { x: 0, y: 0, a: -1, k: 0.9 },
-    { x: 190, y: 68, a: 3, k: 0.64 },
-    { x: 306, y: 94, a: 6, k: 0.54 },
+    { x: 192, y: 30, a: 2, k: 0.68 },
+    { x: 340, y: 34, a: 3, k: 0.68 },
   ],
-  SHADE = [0, 0.34, 0.52],
+  SHADE = [0, 0.14, 0.14], // the two that wait are read as much as the front one: Push brings up either
   cs = 31,
   cq = (i, z = cs) => ctr(...DIRS[i], z);
 function card(id) {
@@ -184,6 +184,7 @@ for (const [d, x] of [
   );
   el('circle', { r: 21, fill: '#0b070d', stroke: '#6b5a3f', 'stroke-width': 2 }, g);
   sign(g, d < 0 ? 'ccw' : 'cw', 0, 0, 25, '#ffd39a', 10);
+  drawnCap(g, d * 19, -19, d < 0 ? 'Q' : 'E');
   g.onclick = () => turn(d);
   g.onkeydown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {

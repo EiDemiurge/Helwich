@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Helwich tutorial, round 12</title>
+<html lang="en"><head><meta charset="utf-8"><title>Helwich</title>
 <style>
 /* @include ../fonts/fonts.css */
-</style><meta name="claude:search" content="Playable tutorial and practice nights for Helwich, a dark gothic alchemy puzzle roguelike on five hexagon rings, in a purple night look: black paper and coloured glass over one lamp, a bulky clay golem, lion, tree and crow masks as Daimons, a lighthouse beam as progress bar. Silent old-film shots of a black sea play between lessons. A bar below swaps figure versions.">
+</style><meta name="claude:search" content="41 levels that teach one rule at a time, then whole nights: Helwich, a dark gothic alchemy puzzle roguelike on five hexagon rings, in a purple night look: black paper and coloured glass over one lamp, a bulky clay golem, lion, tree and crow masks as Daimons, a lighthouse beam as progress bar. Silent old-film shots of a black sea play between chapters. A generative score and synthesised sounds.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 /* @include ui/styles.css */
@@ -24,7 +24,7 @@
 <div id="pips"></div><div id="feed" role="log" aria-live="polite"></div>
 <section id="pgolem" class="pan"><h2>Golem <span id="free"></span><button id="undo" hidden>undo</button></h2><div class="grid" id="gb"></div></section>
 <section id="pfaust" class="pan"><h2>Faust <span id="fsay"></span></h2><div class="grid" id="fb"></div></section>
-<div id="ico"><button id="i-book" aria-label="Grimoire" title="Grimoire"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 7C15 4 21 5 24 9C27 5 33 4 41 7V38C33 35 27 36 24 40C21 36 15 35 7 38Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 9V40" stroke="currentColor" stroke-width="2.6"/><path d="M15.500 14L21 17.200V23.600L15.500 26.800L10 23.600V17.200ZM32.500 14L38 17.200V23.600L32.500 26.800L27 23.600V17.200Z" fill="currentColor"/></svg></button><button id="i-menu" aria-label="Menu" title="Menu"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38.8 20.3L42.8 21.2L42.8 26.8L38.8 27.7L37 31.8L39.3 35.3L35.3 39.3L31.8 37L27.7 38.8L26.8 42.8L21.2 42.8L20.3 38.8L16.2 37L12.7 39.3L8.7 35.3L11 31.8L9.2 27.7L5.2 26.8L5.2 21.2L9.2 20.3L11 16.2L8.7 12.7L12.7 8.7L16.2 11L20.3 9.2L21.2 5.2L26.8 5.2L27.7 9.2L31.8 11L35.3 8.7L39.3 12.7L37 16.2ZM24 16.500L17.500 20.200V27.800L24 31.500L30.500 27.800V20.200Z" fill="currentColor" fill-rule="evenodd"/></svg></button><button id="i-hint" aria-label="Faust explains" title="Faust explains: on or off"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 41C14 24 24 11 41 7C40 22 31 31 16 33" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 29C21 23 27 18 33 14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M24 41H41" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div><p id="deck"></p><p id="tip"></p><p id="why"></p><svg id="cards"></svg><svg id="pool" aria-hidden="true"></svg><svg id="fx" aria-hidden="true"></svg>
+<div id="ico"><button id="i-book" aria-label="Grimoire" title="Grimoire"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 7C15 4 21 5 24 9C27 5 33 4 41 7V38C33 35 27 36 24 40C21 36 15 35 7 38Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 9V40" stroke="currentColor" stroke-width="2.6"/><path d="M15.500 14L21 17.200V23.600L15.500 26.800L10 23.600V17.200ZM32.500 14L38 17.200V23.600L32.500 26.800L27 23.600V17.200Z" fill="currentColor"/></svg></button><button id="i-menu" aria-label="Menu" title="Menu"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38.8 20.3L42.8 21.2L42.8 26.8L38.8 27.7L37 31.8L39.3 35.3L35.3 39.3L31.8 37L27.7 38.8L26.8 42.8L21.2 42.8L20.3 38.8L16.2 37L12.7 39.3L8.7 35.3L11 31.8L9.2 27.7L5.2 26.8L5.2 21.2L9.2 20.3L11 16.2L8.7 12.7L12.7 8.7L16.2 11L20.3 9.2L21.2 5.2L26.8 5.2L27.7 9.2L31.8 11L35.3 8.7L39.3 12.7L37 16.2ZM24 16.500L17.500 20.200V27.800L24 31.500L30.500 27.800V20.200Z" fill="currentColor" fill-rule="evenodd"/></svg></button><button id="i-hint" aria-label="Faust explains" title="Faust explains: on or off"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 41C14 24 24 11 41 7C40 22 31 31 16 33" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 29C21 23 27 18 33 14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M24 41H41" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button><button id="i-full" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18V8H18M30 8H40V18M40 30V40H30M18 40H8V30" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg></button></div><p id="deck"></p><p id="tip"></p><p id="why"></p><svg id="cards"></svg><svg id="pool" aria-hidden="true"></svg><svg id="fx" aria-hidden="true"></svg>
 <div id="choice"><p></p><div><button id="sac">Sacrifice<small></small></button><button id="keep">Keep<small></small></button></div></div>
 <div id="end"><h3></h3><p></p><button>Play the scene again</button></div>
 <div id="pins" aria-hidden="true"></div>
@@ -41,21 +41,23 @@
 /* @include ui/top.js */
 /* @include ui/meters.js */
 /* @include ui/notes.js */
+/* @include ui/keys.js */
 /* @include ui/slides.js */
 /* @include ui/controls.js */
 /* @include ui/previews.js */
 /* @include ui/effects.js */
+/* @include ui/audio.js */
 /* @include ui/events.js */
 /* @include ui/act.js */
 /* @include ui/ambient.js */
 /* @include ui/boot.js */
-</script><script type="text/plain" id="tutmd">/* @include tutorial/tutorial.md */</script>
-<script type="module">
-/* @include tutorial/subtitles.js */
-/* @include tutorial/player.js */
-/* @include tutorial/port.js */
 </script><style>
 /* @include ui/extras.css */
-</style><div class="ov" id="book" role="dialog" aria-label="Grimoire"><div id="bookin"></div></div><div class="ov" id="menu" role="dialog" aria-label="Menu"><div id="menuin"></div></div><script>
+/* @include ui/campaign.css */
+</style><div class="ov" id="book" role="dialog" aria-label="Grimoire"><div id="bookin"></div></div><div class="ov" id="card" role="dialog" aria-label="Level"></div><div class="ov" id="menu" role="dialog" aria-label="Menu"><div id="menuin"></div></div><script>
 /* @include ui/extras.js */
+</script><script>
+/* @include campaign/chapters.js */
+/* @include campaign/levels.js */
+/* @include ui/campaign.js */
 </script></body></html>
