@@ -558,10 +558,6 @@ const Snd = (() => {
   }
   for (const t of ['pointerdown', 'pointerup', 'keydown']) addEventListener(t, wake, true);
   document.addEventListener('visibilitychange', settle);
-  addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() !== 'm' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!e.target.closest?.('select')) set({ muted: !levels.muted });
-  });
   // the soft click of the page's buttons. The actions sound by their events, and undo is silent
   addEventListener(
     'click',

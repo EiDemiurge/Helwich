@@ -184,6 +184,7 @@ for (const [d, x] of [
   );
   el('circle', { r: 21, fill: '#0b070d', stroke: '#6b5a3f', 'stroke-width': 2 }, g);
   sign(g, d < 0 ? 'ccw' : 'cw', 0, 0, 25, '#ffd39a', 10);
+  drawnCap(g, d * 19, -19, d < 0 ? 'Q' : 'E');
   g.onclick = () => turn(d);
   g.onkeydown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {

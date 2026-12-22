@@ -419,6 +419,51 @@ svg text {
 .rot.off span {
   color: #8c8492;
 }
+/* keycaps: on the corner of what they press; none where there is no keyboard */
+kbd {
+  position: absolute;
+  right: -7px;
+  bottom: -9px;
+  min-width: 21px;
+  padding: 2px 5px;
+  border: 1px solid #8a6a3c;
+  border-radius: 4px;
+  background: #241a2b;
+  color: #ede5f2;
+  font: 500 15px/1 system-ui, sans-serif;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.rot .b:first-child kbd {
+  right: auto;
+  left: -7px;
+}
+#b-move kbd {
+  right: 12px;
+}
+.b[aria-disabled='true'] kbd {
+  border-color: #463e4c;
+  color: #8c8492;
+}
+#ico button,
+#choice button {
+  position: relative;
+}
+.keycap rect {
+  fill: #241a2b;
+  stroke: #8a6a3c;
+}
+.keycap text {
+  fill: #ede5f2;
+  font: 500 16px system-ui, sans-serif;
+}
+@media (hover: none) and (pointer: coarse) {
+  kbd,
+  .keycap {
+    display: none;
+  }
+}
 #undo {
   border: 2px solid var(--line);
   background: var(--card);

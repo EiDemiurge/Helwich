@@ -1,4 +1,4 @@
-// The campaign in the built page: a new player wins every level in order by its recorded line, and only that opens the
+// The campaign in the built page: a new player wins every level in order by its recorded line, by keyboard, and only that opens the
 // next. Also a lost level, Try again, and coming back later.
 //   node test/campaign/play.mjs [page]      default dist/helwich.html
 import assert from 'node:assert/strict';
@@ -15,16 +15,17 @@ pg.on('pageerror', (e) => errs.push(e.message)); pg.on('console', (m) => m.type(
 const open = async () => { await pg.goto(file); await pg.waitForFunction(() => globalThis.CAMPAIGN?.at != null && V); await pg.evaluate(() => { FAST = true; }); };
 const at = () => pg.evaluate(() => CAMPAIGN.at), go = () => pg.click('#card .go');
 const heading = () => pg.textContent('#card h3');
-/** one command through the panel's own act(), answering the question in the ice */
-const play = (cmd) => pg.evaluate(async (c) => {
-  if (c.type === 'cycle' || c.type === 'burn') rot = c.rot;
-  const p = act(c);
-  if (c.type === 'freeze' && c.choice !== 'empty') {
-    while (!document.getElementById('choice').className) await new Promise((r) => setTimeout(r, 2));
-    document.getElementById(c.choice === 'keep' ? 'keep' : 'sac').click();
-  }
-  await p;
-}, cmd);
+/** one command by the keyboard alone, as its keycaps say, and wait for the board to rest */
+const ARROW = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'], KEY = { cycle: 'w', burn: 'b', pass: 's', open: 'o', purge: 'p', freeze: 'c' };
+const rest = () => pg.waitForFunction(() => !busy || document.querySelector('#card.on'));
+const play = async (c) => {
+  const [rot, zone, best] = await pg.evaluate(() => [globalThis.eval('rot'), S.zone, JSON.stringify(bestPurge())]);
+  if (c.type === 'purge' && JSON.stringify(c.cols) !== best) { await pg.evaluate((x) => act(x), c); return rest(); } // P takes the dearest
+  if (c.rot !== undefined) for (let k = (c.rot - rot + 6) % 6; k; k--) await pg.keyboard.press('e');
+  await pg.keyboard.press(c.type === 'move' ? ARROW[c.to === 4 ? (zone + 2) % 4 : c.to] : c.type === 'rotate' ? (c.dir > 0 ? 'd' : 'a') : c.type === 'pick' ? String(c.i + 1) : KEY[c.type]);
+  if (c.type === 'freeze' && c.choice !== 'empty') { await pg.waitForSelector('#choice.on'); await pg.keyboard.press(c.choice === 'keep' ? '2' : '1'); }
+  await rest();
+};
 
 await open();
 assert.equal(await at(), 0);
@@ -41,6 +42,7 @@ for (let i = 0; i < SOL.length; i++) {
   assert.equal(await pg.evaluate(() => S.turn), 1);
   assert.ok(await pg.evaluate(() => Object.keys(B).every((id) => B[id].hidden === !Sim.learnt(S, CMD[id]?.().type ?? id))), 'only learnt commands are shown');
   for (const c of SOL[i].path) await play(c);
+  assert.ok(await pg.evaluate(() => Sim.won(S)), `level ${i + 1} (${SOL[i].path.map((c) => c.type)}): not won by keyboard`);
   await pg.waitForSelector('#card.on');
   if (i === SOL.length - 1) break;
   const last = (await pg.textContent('#card .go')) === 'Next chapter';

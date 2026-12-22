@@ -17,7 +17,7 @@ const mk = (id, label, ic, p) => {
   const b = document.createElement('button');
   b.className = 'b';
   b.id = 'b-' + id;
-  b.innerHTML = icon(ic) + (label ? `<u style="text-decoration:none">${label}</u>` : '') + `<i>${icon('heat')}</i>`;
+  b.innerHTML = icon(ic) + (label ? `<u style="text-decoration:none">${label}</u>` : '') + `<i>${icon('heat')}</i>` + keycap(b.id);
   if (!label) b.setAttribute('aria-label', id === 'cw' ? 'Rotate clockwise' : 'Rotate counter-clockwise');
   p.appendChild(b);
   B[id] = b;
@@ -69,7 +69,7 @@ function labels() {
   const m = S.front && !why('cycle') && Sim.matchAt(S, S.stones[S.front], S.zone, rot),
     hit = m && (m.cols || m.mets);
   B.cycle.innerHTML =
-    icon(hit ? 'dissolve' : 'spill') + `<u style="text-decoration:none">${hit ? 'Match' : 'Spill'}</u>`;
+    icon(hit ? 'dissolve' : 'spill') + `<u style="text-decoration:none">${hit ? 'Match' : 'Spill'}</u>` + keycap('b-cycle');
   B.cycle.classList.toggle('ready', !!hit);
   B.freeze.classList.toggle('ready', !why('freeze'));
   $('pgolem').classList.toggle('paid', S.acts >= 1 && !(S.zone === 4 && S.open));

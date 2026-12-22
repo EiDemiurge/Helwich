@@ -370,6 +370,7 @@ async function boilUp(ids, st, miss) {
   ns.forEach((n, i) => {
     const t = el('text', { class: 'hand', x: 100, y: -13, 'font-size': 36, 'text-anchor': 'middle' }, n.g);
     t.textContent = n.fit ? `fits ${RINGS[n.fit.zone]}` : 'fits nowhere';
+    drawnCap(n.g, 100, -58, i + 1);
     n.g.setAttribute('role', 'button');
     n.g.setAttribute('tabindex', 0);
     n.g.setAttribute('aria-label', `${cap(n.st.seal)}, ${ESS[n.st.cols[0]]}, ${MET[n.st.metals[0]]}, ${t.textContent}`);

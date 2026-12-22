@@ -62,6 +62,10 @@
   font-size: 19px;
   padding: 6px 16px;
 }
+#lbar kbd {
+  position: static;
+  margin-left: 10px;
+}
 .no-golem #pgolem,
 .no-machine .col-machine,
 .no-warmth .col-warmth,
@@ -166,6 +170,9 @@
   cursor: default;
 }
 @media (max-width: 760px) {
+  #lbar kbd {
+    display: none;
+  }
   #lbar b {
     font-size: 24px;
   }

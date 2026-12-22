@@ -24,7 +24,11 @@
   const lbar = document.createElement('div');
   lbar.id = 'lbar';
   lbar.innerHTML =
-    '<b></b><span id="ldots" aria-hidden="true"></span><p id="lgoal" aria-live="polite"></p><span id="lturn"></span><button id="lmap">Levels</button><button id="lagain" title="Try again (R)">Try again</button>';
+    '<b></b><span id="ldots" aria-hidden="true"></span><p id="lgoal" aria-live="polite"></p><span id="lturn"></span><button id="lmap">Levels' +
+    keycap('lmap') +
+    '</button><button id="lagain">Try again' +
+    keycap('lagain') +
+    '</button>';
   Q('strip').prepend(lbar);
   const article = (seal) => (/^[aeiou]/i.test(cap(seal)) ? 'an ' : 'a ') + cap(seal),
     goalText = (s) =>
@@ -171,9 +175,6 @@
     if (at !== null && !document.querySelector('.ov.on')) start(at);
   };
   Q('lagain').onclick = again;
-  addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() === 'r' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) again();
-  });
   globalThis.CAMPAIGN = {
     map,
     leave,

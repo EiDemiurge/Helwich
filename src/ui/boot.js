@@ -124,11 +124,6 @@ $('stand').onclick = () => {
   $('stand').setAttribute('aria-pressed', on);
   pins();
 };
-addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || busy) return;
-  const k = { q: () => turn(-1), e: () => turn(1), z: () => $('undo').click() }[e.key.toLowerCase()];
-  if (k) k();
-});
 /* a scanned-looking sheet: cloudy stains, fibres, foxing, a fine tooth */
 function parchment() {
   const W = 640,

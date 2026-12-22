@@ -304,7 +304,7 @@
     setHints(!hintsOn);
   };
   Q('i-hint').setAttribute('aria-pressed', hintsOn);
-  // ---- full screen: the button or F. The stage refits whenever the strip under it changes height
+  // ---- full screen. The stage refits whenever the strip under it changes height
   const full = () =>
     document.fullscreenElement
       ? document.exitFullscreen()
@@ -315,17 +315,13 @@
     full();
     e.currentTarget.blur();
   };
-  addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() !== 'f' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (document.fullscreenEnabled && !e.target.closest?.('select')) full();
-  });
   new ResizeObserver(fit).observe(Q('strip'));
   Q('i-menu').onclick = (e) => {
     e.stopPropagation();
     const b = best();
     overlay(
       'menu',
-      `<h3>Helwich</h3><button data-m="go">${CAMPAIGN.done ? 'Play the levels again' : 'Continue the levels'}</button><button data-m="map">All levels</button>${CAMPAIGN.done || night ? '<button data-m="new">New night</button>' : ''}${night && lastNight ? '<button data-m="same">Same night again</button>' : ''}<button data-m="hint">Faust explains: ${hintsOn ? 'on' : 'off'}</button><h4>Sound</h4>${['music', 'sounds'].map((k) => `<label>${cap(k)}<input type="range" data-v="${k}" min="0" max="1" step="0.05" value="${Snd.levels[k]}"></label>`).join('')}<button data-m="mute">Sound: ${Snd.levels.muted ? 'off' : 'on'}</button><h4>Best nights</h4>${b.length ? `<ol>${b.map((x) => `<li>${x.r.toLocaleString('en')} Radiance, ended on turn ${x.t}</li>`).join('')}</ol>` : '<p style="margin:0;color:var(--mute)">None finished yet.</p>'}`,
+      `<h3>Helwich</h3><button data-m="go">${CAMPAIGN.done ? 'Play the levels again' : 'Continue the levels'}</button><button data-m="map">All levels</button>${CAMPAIGN.done || night ? '<button data-m="new">New night</button>' : ''}${night && lastNight ? '<button data-m="same">Same night again</button>' : ''}<button data-m="hint">Faust explains: ${hintsOn ? 'on' : 'off'}</button><h4>Sound</h4>${['music', 'sounds'].map((k) => `<label>${cap(k)}<input type="range" data-v="${k}" min="0" max="1" step="0.05" value="${Snd.levels[k]}"></label>`).join('')}<button data-m="mute">Sound (M): ${Snd.levels.muted ? 'off' : 'on'}</button><h4>Best nights</h4>${b.length ? `<ol>${b.map((x) => `<li>${x.r.toLocaleString('en')} Radiance, ended on turn ${x.t}</li>`).join('')}</ol>` : '<p style="margin:0;color:var(--mute)">None finished yet.</p>'}`,
     );
   };
   Q('menuin').oninput = (e) => Snd.set({ [e.target.dataset.v]: +e.target.value });
@@ -339,7 +335,7 @@
     }
     if (m === 'mute') {
       Snd.set({ muted: !Snd.levels.muted });
-      e.target.textContent = 'Sound: ' + (Snd.levels.muted ? 'off' : 'on');
+      e.target.textContent = 'Sound (M): ' + (Snd.levels.muted ? 'off' : 'on');
       return;
     }
     Q('menu').classList.remove('on');
