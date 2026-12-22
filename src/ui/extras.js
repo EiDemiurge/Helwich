@@ -326,6 +326,22 @@
     setHints(!hintsOn);
   };
   Q('i-hint').setAttribute('aria-pressed', hintsOn);
+  // ---- full screen: the button or F. The stage refits whenever the strip under it changes height
+  const full = () =>
+    document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+  Q('i-full').hidden = !document.fullscreenEnabled;
+  Q('i-full').onclick = (e) => {
+    e.stopPropagation();
+    full();
+    e.currentTarget.blur();
+  };
+  addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() !== 'f' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.fullscreenEnabled && !e.target.closest?.('select')) full();
+  });
+  new ResizeObserver(fit).observe(Q('strip'));
   Q('i-menu').onclick = (e) => {
     e.stopPropagation();
     const b = best();

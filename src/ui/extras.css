@@ -92,3 +92,32 @@
     flex-wrap: nowrap;
   }
 }
+#ico #i-full[hidden] {
+  display: none;
+}
+/* the tutorial takes the stage's clicks; full screen stays in reach */
+#stage #ico #i-full {
+  pointer-events: auto !important;
+}
+/* four buttons in the tall layout: two rows, clear of the Crucible's title */
+.tall #ico {
+  flex-wrap: wrap;
+  width: 137px;
+}
+/* full screen: the game alone. The tutorial keeps one slim row, a night none (new night, tutorial: in the menu) */
+:fullscreen body {
+  overflow: hidden;
+}
+:fullscreen #strip > #r9,
+:fullscreen #strip:has(> #tbar.off) {
+  display: none !important;
+}
+:fullscreen #strip {
+  padding: 4px 16px;
+}
+@media (min-width: 1280px) {
+  :fullscreen #strip > #tbar,
+  :fullscreen #tbar ol {
+    flex-wrap: nowrap;
+  }
+}
