@@ -5,10 +5,10 @@ const cd = $('cards'),
   CARD = {},
   SLOT = [
     { x: 0, y: 0, a: -1, k: 0.9 },
-    { x: 190, y: 68, a: 3, k: 0.64 },
-    { x: 306, y: 94, a: 6, k: 0.54 },
+    { x: 192, y: 30, a: 2, k: 0.68 },
+    { x: 340, y: 34, a: 3, k: 0.68 },
   ],
-  SHADE = [0, 0.34, 0.52],
+  SHADE = [0, 0.14, 0.14], // the two that wait are read as much as the front one: Push brings up either
   cs = 31,
   cq = (i, z = cs) => ctr(...DIRS[i], z);
 function card(id) {
