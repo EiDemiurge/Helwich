@@ -71,7 +71,7 @@ function labels() {
   B.cycle.innerHTML =
     icon(hit ? 'dissolve' : 'spill') + `<u style="text-decoration:none">${hit ? 'Match' : 'Spill'}</u>` + keycap('b-cycle');
   B.cycle.classList.toggle('ready', !!hit);
-  B.freeze.classList.toggle('ready', !why('freeze'));
+  B.freeze.classList.toggle('ready', !why('freeze') && !!Sim.bestSeal(S)); // allowed with nothing to freeze, but no advice
   $('pgolem').classList.toggle('paid', S.acts >= 1 && !(S.zone === 4 && S.open));
   $('free').textContent =
     !Sim.learnt(S, 'flames')

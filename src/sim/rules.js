@@ -8,7 +8,6 @@ const Sim = (() => {
     RESETS: 3,
     DAWN: 27,
     BAR: 1500,
-    TIERS: [500, 1000],
     MCAP: 9,
     MFLOOR: -3,
     COLD_STEP: 5,
@@ -98,7 +97,7 @@ const Sim = (() => {
   const NEWEST = '0.9a';
   /** A level's own terms, all optional: only (the commands and Freeze choices it allows), dawn (its last turn), bar (the
       Radiance it asks for), still (no Cold: neither column falls at the end of a turn), goal (what wins it, if not the bar:
-      { seal } in the heart, { machine } heat, { kept } a stone of that seal). A night has none of them. */
+      { seal } in the heart, { machine } heat, once reached, { kept } a stone of that seal). A night has none of them. */
   const dawnOf = (s) => s.dawn ?? K.DAWN,
     barOf = (s) => s.bar ?? K.BAR,
     learnt = (s, what) => !s.only || s.only.includes(what);
@@ -106,7 +105,7 @@ const Sim = (() => {
     const g = s.goal;
     if (!g) return s.light >= barOf(s);
     if (g.seal) return zoneSeals(s, 4).some((c) => c.seal === g.seal);
-    if (g.machine) return s.machine >= g.machine;
+    if (g.machine) return !!s.reached;
     if (g.kept) return Object.values(s.stones).some((x) => x.id > STARTER.length && x.seal === g.kept);
     throw new Error('no such goal ' + JSON.stringify(g));
   }
@@ -138,6 +137,7 @@ const Sim = (() => {
   function heat(s, d, by) {
     const a = s.machine;
     s.machine = Math.max(K.MFLOOR, Math.min(K.MCAP, a + d));
+    if (s.goal?.machine <= s.machine) s.reached = 1; // it counts though the turn's cold takes it back
     ev('HEAT', { by, d, from: a, to: s.machine });
   }
   /** an essence lands on a hex. Its own colour hardens it to II; a II throws any other colour off. Levels before that chapter play without it (flat) */
@@ -443,7 +443,8 @@ const Sim = (() => {
     } else {
       const b = bestSeal(s),
         cells = b.slots.map((i) => HEART[i]),
-        tiers = [...K.TIERS, barOf(s)].filter((t) => s.light >= t).length;
+        thirds = () => [1, 2, 3].filter((k) => s.light * 3 >= barOf(s) * k).length,
+        tiers = thirds();
       ev('FROZE', { choice, ...b, cells, from: s.light });
       reveal(s, cells);
       if (choice === 'sacrifice') {
@@ -452,7 +453,7 @@ const Sim = (() => {
           from: s.light - b.radiance,
           to: s.light,
           tiers,
-          now: [...K.TIERS, barOf(s)].filter((t) => s.light >= t).length,
+          now: thirds(),
         });
         heat(s, b.pairs, 'sacrifice');
       } else {
@@ -558,7 +559,7 @@ const Sim = (() => {
         if (b ? cmd.choice !== 'sacrifice' && cmd.choice !== 'keep' : cmd.choice !== 'empty')
           return b ? 'a seal is there: sacrifice or keep it' : 'no seal: freeze it empty';
         if (cmd.choice === 'keep' && !learnt(s, 'keep')) return 'not learnt yet';
-        return cmd.choice === 'keep' && deckSize(s) >= K.CAP ? 'the deck is full' : null;
+        return cmd.choice === 'keep' && deckSize(s) >= K.CAP ? 'the Fluid is full' : null;
       }
     }
     return 'no such command';

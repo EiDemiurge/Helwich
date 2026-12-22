@@ -143,11 +143,12 @@ function note(m, e, a, write) {
     : 0;
 }
 /** what Faust knows about a metal and a colour, in numbers. tip(m, e): that cell; tip(): the newest finding, or how to find one */
-const PAYS = [
-    ['nothing at all', '+2 Glow', '+4 Glow'],
-    ['nothing at all', '+1 Refraction', '+2 Refraction'],
-    ['nothing at all', '+1 Refraction for every two', '+2 Refraction for every two'],
-    ['nothing at all', 'Radiance × 1.5', 'Radiance × 2'],
+const BARE = 'only the 1 Glow any metal gives',
+  PAYS = [
+    [BARE, '+2 Glow', '+4 Glow'],
+    [BARE, '+1 Refraction', '+2 Refraction'],
+    [BARE, '+1 Refraction for every two', '+2 Refraction for every two'],
+    [BARE, 'Radiance × 1.5', 'Radiance × 2'],
   ],
   MOOD = ['hates', 'minds', 'loves'];
 let lastNote = null;
@@ -181,7 +182,7 @@ function tip(m, e) {
     const d = deduced(m).find((q) => q[0] === e);
     h = d
       ? `I haven’t seen it, but ${MET[m]} must ${['hate', 'mind', 'love'][d[1]]} ${low(e)}: <b>${PAYS[m][d[1]]}.</b>`
-      : `<b>${MET[m]} and ${low(e)}?</b> Loved, the pair gives me ${PAYS[m][2]}. Minded, half of that. Hated, nothing.`.replace(
+      : `<b>${MET[m]} and ${low(e)}?</b> Loved, the pair gives me ${PAYS[m][2]}. Minded, half of that. Hated, nothing more.`.replace(
           'Minded, half of that',
           m === 3 ? 'Minded, × 1.5' : 'Minded, half of that',
         );

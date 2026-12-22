@@ -225,7 +225,7 @@ async function play(evs, cmd, from, r) {
         await radiate(e, r.froze);
         break;
       case 'KEPT':
-        say('the stone goes to the deck');
+        say('the stone goes to the Fluid');
         break;
       case 'EMPTIED':
         for (const c of e.cells) {
@@ -479,7 +479,7 @@ async function freezeIris() {
   const full = Sim.deckSize(S) >= Sim.K.CAP;
   $('keep').hidden = !Sim.learnt(S, 'keep');
   $('keep').disabled = full;
-  $('keep').lastChild.textContent = full ? 'the deck is full' : 'a new stone' + (S.glow ? `, ${S.glow} Glow lost` : '');
+  $('keep').lastChild.textContent = full ? 'the Fluid is full' : 'a new stone' + (S.glow ? `, ${S.glow} Glow lost` : '');
   w.className = 'on';
   $('sac').focus({ preventScroll: true });
   const ch = await new Promise((ok) => {

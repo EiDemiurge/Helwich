@@ -19,13 +19,33 @@ LEVELS.forEach((l, i) => {
   let s = Sim.make({ ...Sim.clone(l.state), only: learntBy(order[i]) });
   assert.ok(!Sim.won(s), `${name}: won before it starts`);
   if (l.show) assert.ok(Sim.legal(s).some((c) => c.type === l.show.type), `${name}: its demonstration is not allowed`);
+  const asleep = s.walkers.filter((w) => !w.daimon).length;
+  if (s.walkers.length) assert.equal(s.resets, asleep, `${name}: the panel counts ${s.resets} Sleepers, there are ${asleep}`);
+  let light = null;
   SOL[i].path.forEach((c, k) => {
     assert.ok(!Sim.won(s), `${name}: won before its line ends`);
     assert.equal(Sim.blocked(s, c), null, `${name}: step ${k + 1} is not allowed`);
-    s = Sim.apply(s, c).state;
+    const r = Sim.apply(s, c);
+    light = r.events.find((e) => e.t === 'LIGHT');
+    s = r.state;
   });
+  if (!s.goal) assert.equal(light.now, 3, `${name}: a full bar is announced as ${light.now} thirds`);
   assert.ok(Sim.won(s), `${name}: its line does not win`);
 });
+// what the goals promise (campaign.js): a Seal counts in any colours and any way round, Heat counts once it is reached
+const PLACE = { chain: [0, 1, 2], triad: [0, 2, 4], corona: [0, 1, 2, 3, 4, 5], hexalpha: [0, 1, 2, 3, 4, 5] };
+for (const seal of new Set(LEVELS.map((l) => l.state.goal?.seal).filter(Boolean)))
+  for (let turn = 0; turn < 6; turn++) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
+    if ((seal === 'hexalpha') === (a === b)) continue;
+    const e = Array(24).fill(-1);
+    PLACE[seal].forEach((i) => (e[Sim.HEART[(i + turn) % 6]] = seal === 'hexalpha' && i % 2 ? b : a));
+    assert.ok(Sim.won(Sim.make({ goal: { seal }, e })), `${seal} in colour ${a}, turned ${turn}: does not win`);
+  }
+{
+  const hot = Sim.apply(Sim.make({ rules: Sim.NEWEST, goal: { machine: 9 }, machine: 7, zone: 0, front: 1, draw: [2, 3, 4, 5, 6, 7, 8] }), { type: 'burn', rot: 0 }).state;
+  assert.equal(hot.machine, 8, 'the turn\'s cold takes one of the 9 back');
+  assert.ok(Sim.won(hot), 'Heat that was reached counts');
+}
 // nobody gets stuck: while a level runs there is always something to do
 let word = 7;
 const int = (n) => { word ^= word << 13; word >>>= 0; word ^= word >>> 17; word ^= word << 5; word >>>= 0; return word % n; };

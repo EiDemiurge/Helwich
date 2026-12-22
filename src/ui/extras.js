@@ -202,32 +202,25 @@
   });
   // ---- the Grimoire: two pages. The menu: levels, nights, hints, best nights
   const Q = (id) => document.getElementById(id),
-    mini = (seal, c) =>
-      `<svg width="58" height="58" viewBox="-50 -50 100 100" aria-hidden="true">${[0, 1, 2, 3, 4, 5]
+    /** a Seal's shape. In clear glass, one tone for each colour it asks for: any colours will do */
+    GLASS = ['#e9e0ee', '#8f8299', '#c79a5b'],
+    TONE = { hexalpha: (i) => i % 2, trivium: (i) => i % 3 },
+    mini = (seal) =>
+      `<svg class="seal" width="58" height="58" viewBox="-50 -50 100 100" aria-hidden="true">${[0, 1, 2, 3, 4, 5]
         .map((i) => {
           const [x, y] = ctr(...DIRS[i], 17),
             on = Sim.SHAPE[seal].includes(i);
-          return `<path d="${hex(15.5, 0, x, y)}" fill="${on ? `url(#gn${c(i)})` : '#2d2630'}" stroke="#120a18" stroke-width="2.5"/>`;
+          return `<path d="${hex(15.5, 0, x, y)}" fill="${on ? GLASS[TONE[seal]?.(i) ?? 0] : '#2d2630'}" stroke="#120a18" stroke-width="2.5"/>`;
         })
         .join('')}</svg>`,
     big = (e, q, m) =>
       `<svg width="66" height="62" viewBox="-42 -40 84 80" aria-hidden="true"><path d="${hex(40)}" fill="#0f0913"/><path d="${hex(36)}" fill="url(#g${e + (q ? 3 : 0)})"/>${q ? `<use href="#tx${e}"/>` : ''}</svg>`;
-  const FXN = {
-      opposite: ['Kindle', 'Machine +1', 'Machine +3'],
-      trivium: ['Kindle, doubled', 'Machine +2', 'Machine +6'],
-      chain: ['Vein', '2 metals', '3 metals'],
-      corona: ['Vein, doubled', '4 metals', '6 metals'],
-      triad: ['Gleam', '+4 Glow', '+8 Glow'],
-      hexalpha: ['Gleam, doubled', '+8 Glow', '+16 Glow'],
-    },
-    COLS = {
-      opposite: () => 0,
-      chain: () => 1,
-      triad: () => 2,
-      corona: () => 0,
-      hexalpha: (i) => (i % 2 ? 1 : 0),
-      trivium: (i) => i % 3,
-    };
+  /** what a stone of this seal does, by the rules */
+  const power = (seal, burn) => {
+    const { kind, amount } = Sim.fxOf({ seal }, burn, { rules: Sim.NEWEST }),
+      name = { kindle: 'Kindle', vein: 'Vein', gleam: 'Gleam', gold: 'Gold' }[kind];
+    return { kindle: `Machine +${amount}`, vein: `${amount} metals`, gleam: `+${amount} Glow`, gold: `${amount} of its metals turn to Gold` }[kind] + `<small>${name}</small>`;
+  };
   const overlay = (id, html) => {
     const o = Q(id);
     o.firstElementChild.innerHTML = `<button class="x" aria-label="Close">✕</button>` + html;
@@ -257,16 +250,16 @@
     const url = Q('parchI').getAttribute('href');
     overlay(
       'book',
-      `<section><h3>Seals</h3><table><tr><th></th><th>Frozen in the Heart</th><th>Its stone, Dissolved</th><th>Burned</th></tr>${Object.keys(
+      `<section><h3>Seals</h3><table><tr><th></th><th>Frozen, in any colours</th><th>Its stone, Matched</th><th>Burned</th></tr>${Object.keys(
         Sim.SEAL,
       )
         .map(
           (k) =>
-            `<tr><td>${mini(k, COLS[k])}</td><td>${cap(k)}<small>Glow ${Sim.SEAL[k][0]} × Refraction ${Sim.SEAL[k][1]}</small></td><td>${FXN[k][1]}<small>${FXN[k][0]}</small></td><td>${FXN[k][2]}</td></tr>`,
+            `<tr><td>${mini(k)}</td><td>${cap(k)}<small>Glow ${Sim.SEAL[k][0]} × Refraction ${Sim.SEAL[k][1]}</small></td><td>${power(k, 0)}</td><td>${power(k, 1)}</td></tr>`,
         )
         .join(
           '',
-        )}</table></section><section><h3>Essences</h3>${[0, 1, 2].map((e) => `<div class="two">${big(e, 0)}${big(e, 1)}<p>${['<b>Purple</b>, then <b>Purple II</b>: obsidian', '<b>Cyan</b>, then <b>Cyan II</b>: opal', '<b>Yellow</b>, then <b>Yellow II</b>: quartz'][e]}</p></div>`).join('')}<p>The same colour on a hex again hardens it to II. A II throws every other colour off. For Seals and matches the two are one colour.</p><h4>Metals</h4><p><b>Lead</b> adds Glow. <b>Iron</b> adds Refraction. <b>Copper</b> adds Refraction for every two hexes of its colour. <b>Gold</b> multiplies the Radiance. How much depends on the colour: my Notes know.</p><h4>Radiance</h4><p>Glow × Refraction. Shut all cycle: +2 Refraction. A metal on every hex and nothing beside the Seal: +3. Each degree under 0: +1.</p></section>`,
+        )}</table></section><section><h3>Essences</h3>${[0, 1, 2].map((e) => `<div class="two">${big(e, 0)}${big(e, 1)}<p>${['<b>Purple</b>, then <b>Purple II</b>: obsidian', '<b>Cyan</b>, then <b>Cyan II</b>: opal', '<b>Yellow</b>, then <b>Yellow II</b>: quartz'][e]}</p></div>`).join('')}<p>The same colour on a hex again hardens it to II. A II throws every other colour off. For Seals and matches the two are one colour.</p><h4>Metals</h4><p>Every metal in a Frozen Seal adds 1 Glow. <b>Lead</b> adds more. <b>Iron</b> adds Refraction. <b>Copper</b> adds Refraction for every two hexes of its colour. <b>Gold</b> multiplies the Radiance. How much depends on the colour: my Notes know.</p><h4>Radiance</h4><p>Glow × Refraction. Shut all cycle: +2 Refraction. A metal on every hex and nothing beside the Seal: +3. Each degree under 0: +1.</p></section>`,
     );
     Q('bookin')
       .querySelectorAll('section')
@@ -362,5 +355,5 @@
     e.target.value = '';
   };
   // campaign.js uses these
-  globalThis.EXTRAS = { film: play, overlay, night: startNight, mini: (seal) => mini(seal, COLS[seal]) };
+  globalThis.EXTRAS = { film: play, overlay, night: startNight, mini };
 }

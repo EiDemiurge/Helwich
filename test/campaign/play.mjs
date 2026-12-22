@@ -41,6 +41,9 @@ for (let i = 0; i < SOL.length; i++) {
   assert.equal(await at(), i);
   assert.equal(await pg.evaluate(() => S.turn), 1);
   assert.ok(await pg.evaluate(() => Object.keys(B).every((id) => B[id].hidden === !Sim.learnt(S, CMD[id]?.().type ?? id))), 'only learnt commands are shown');
+  // the goal's drawing is one Seal of many: it must not look like a colour the player has to use
+  const goal = await pg.evaluate(() => (S.goal?.seal ?? S.goal?.kept) && { art: document.querySelector('#lgoal svg').innerHTML, text: document.getElementById('lgoal').textContent });
+  if (goal) { assert.ok(!goal.art.includes('url('), `level ${i + 1}: its goal is drawn in a stone's colour`); assert.match(goal.text, /any (two )?colour/); }
   for (const c of SOL[i].path) await play(c);
   assert.ok(await pg.evaluate(() => Sim.won(S)), `level ${i + 1} (${SOL[i].path.map((c) => c.type)}): not won by keyboard`);
   await pg.waitForSelector('#card.on');
@@ -53,6 +56,11 @@ for (let i = 0; i < SOL.length; i++) {
 assert.equal(await heading(), 'The dark holds off');
 await go();
 assert.equal(await pg.evaluate(() => scene.id), 'night');
+// one word for one thing: the names of older versions stay out of what the player reads
+await pg.click('#i-book');
+const read = await pg.evaluate(() => [document.getElementById('book').innerText, ...CHAPTERS.map((c) => c.text)].join(' '));
+assert.equal(/lapis|dissolv|\bheart\b|\bdeck\b/i.exec(read)?.[0], undefined, 'an old word');
+await pg.keyboard.press('Escape');
 assert.deepEqual(errs, []);
 await browser.close();
 console.log(`campaign: ${SOL.length} levels won in the page, ${((Date.now() - t0) / 1000).toFixed(0)} s`);

@@ -126,6 +126,7 @@ function board(ch, spec) {
     const w = Sim.WALK[ring], ptr = int(w.length), dir = int(2) ? 1 : -1, at = ring * 6 + w[(ptr - dir + w.length) % w.length];
     return { ring, ptr, col: cols[i], dir, daimon: i < (spec.awake ?? 0) ? 1 : 0, at };
   });
+  if (spec.walkers) s.resets = s.walkers.filter((w) => !w.daimon).length; // a Freeze spends a Sleeper: as many as there are
   return Sim.make(s);
 }
 

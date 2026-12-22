@@ -30,14 +30,21 @@
     keycap('lagain') +
     '</button>';
   Q('strip').prepend(lbar);
+  /** what the rules leave open about a goal's Seal: the drawing shows one way of many */
+  const ANY = {
+    chain: 'any colour, any way round',
+    triad: 'any colour, any way round',
+    corona: 'any colour',
+    hexalpha: 'any two colours',
+  };
   const article = (seal) => (/^[aeiou]/i.test(cap(seal)) ? 'an ' : 'a ') + cap(seal),
     goalText = (s) =>
       s.goal?.seal
-        ? `Make ${article(s.goal.seal)} in the Crucible`
+        ? `Make ${article(s.goal.seal)} in the Crucible, ${ANY[s.goal.seal]}`
         : s.goal?.machine
           ? `Bring the Machine to ${s.goal.machine} Heat`
           : s.goal?.kept
-            ? `Freeze ${article(s.goal.kept)} and Keep it`
+            ? `Freeze ${article(s.goal.kept)} and Keep it, ${ANY[s.goal.kept]}`
             : `Give ${Sim.barOf(s).toLocaleString('en')} Radiance`,
     sealArt = (s) => {
       const k = s.goal?.seal ?? s.goal?.kept;
